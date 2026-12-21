@@ -356,3 +356,22 @@ test("teacher can publish on creation, give XP and issue certificates", async ()
   assert.equal(doc.status, 201);
   assert.equal((await doc.json()).published, true);
 });
+
+test("content is delivered only to students of the targeted level and term 1 exists", async () => {
+  const make = (level) => post("/api/admin/documents", {
+    title: `سلسلة ${level}`, term: "1", level, category: "series", published: true,
+    driveUrl: "https://drive.google.com/file/d/lvl/view",
+  }, adminCookie);
+  assert.equal((await make("السنة الثامنة")).status, 201);
+  assert.equal((await post("/api/admin/documents", {
+    title: "x", term: "1", level: "غير معروف", category: "series",
+    driveUrl: "https://drive.google.com/file/d/lvl/view",
+  }, adminCookie)).status, 400);
+  const titles = async () => (await (await get("/api/documents", studentCookie)).json()).map((item) => item.title);
+  assert.ok(!(await titles()).includes("سلسلة السنة الثامنة"));
+  assert.equal((await post("/api/student/level", { level: "السنة الثامنة" }, studentCookie)).status, 200);
+  const after = await titles();
+  assert.deepEqual(after.filter((t) => t.startsWith("سلسلة السنة")), ["سلسلة السنة الثامنة"]);
+  assert.ok(!after.includes("سلسلة منشورة"));
+  await post("/api/student/level", { level: "السنة السابعة" }, studentCookie);
+});
