@@ -489,3 +489,37 @@ footer { display: flex; justify-content: space-between; margin-top: 68px; paddin
   .no-print { display: none !important; }
   .certificate { min-height: 90vh; padding: 65px; }
 }
+
+/* Grand opening */
+.opening-ribbon { padding: 10px 14px; text-align: center; font-weight: 800; color: #fff; background: linear-gradient(90deg, #168a78, #e0a526, #d9534f, #6b5bd6, #168a78); background-size: 300% 100%; animation: ribbon 8s linear infinite; }
+@keyframes ribbon { to { background-position: 300% 0; } }
+.opening-badge { display: inline-block; margin: 0 0 8px; padding: 6px 16px; border-radius: 999px; background: #fff3cd; color: #8a5a00; font-weight: 800; font-size: 14px; animation: pop 2.4s ease-in-out infinite; }
+.opening-free { margin: 8px 0 0; color: var(--teal-dark); font-weight: 700; font-size: 15px; }
+@keyframes pop { 50% { transform: scale(1.06); } }
+.confetti { display: flex; justify-content: center; gap: 18px; font-size: 26px; margin: 8px 0; }
+.confetti span { animation: float 2.2s ease-in-out infinite; }
+.confetti span:nth-child(2n) { animation-delay: .5s; }
+.confetti span:nth-child(3n) { animation-delay: 1s; }
+@keyframes float { 50% { transform: translateY(-8px) rotate(12deg); } }
+.publish-check { grid-column: 1 / -1; font-weight: 700; color: var(--teal-dark); }
+.student-admin-actions { flex-wrap: wrap; }
+
+/* Certificate */
+.certificate { margin-bottom: 20px; padding: 14px; border: 0; background: linear-gradient(135deg, #fffdf6, #fbf3dc); box-shadow: 0 10px 30px rgba(16, 44, 66, .15); border-radius: 6px; }
+.certificate-inner { position: relative; padding: 34px 28px; border: 3px solid var(--certificate-color); outline: 1px solid #c9a24a; outline-offset: -9px; line-height: 2; }
+.cert-corner { position: absolute; width: 34px; height: 34px; border: 3px solid #c9a24a; }
+.cert-corner.c1 { top: 4px; right: 4px; border-left: 0; border-bottom: 0; }
+.cert-corner.c2 { top: 4px; left: 4px; border-right: 0; border-bottom: 0; }
+.cert-corner.c3 { bottom: 4px; right: 4px; border-left: 0; border-top: 0; }
+.cert-corner.c4 { bottom: 4px; left: 4px; border-right: 0; border-top: 0; }
+.cert-brand { display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 800; color: var(--certificate-color); direction: ltr; }
+.cert-logo { width: 48px; height: 48px; }
+.certificate h2 { margin: 10px 0 0; font-size: 34px; font-family: Georgia, "Noto Naskh Arabic", serif; }
+.cert-divider { margin: 4px 0 10px; color: #c9a24a; font-size: 24px; }
+.cert-divider span::before, .cert-divider span::after { content: "———  "; font-size: 14px; }
+.cert-divider span::after { content: "  ———"; }
+.certificate-student { display: inline-block; margin: 6px 0; padding: 0 30px 4px; font-size: 32px; color: var(--certificate-color); border-bottom: 2px solid #c9a24a; }
+.cert-wish { font-weight: 700; }
+.certificate-signature { align-items: flex-end; text-align: center; border-top: 0; font-size: 14px; }
+.certificate-signature small { display: block; color: #6d7f8e; }
+.cert-sign { font-family: "Noto Naskh Arabic", Georgia, serif; font-size: 20px; font-weight: 700; color: var(--certificate-color); }

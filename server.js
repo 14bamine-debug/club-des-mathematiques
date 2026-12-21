@@ -40,10 +40,10 @@ const MIME_TYPES = {
 };
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SUBSCRIPTION_PLANS = {
-  standard: { name: "Standard", price: 40, features: ["السلاسل", "الكلاسام"] },
-  maths_plus: { name: "Maths Plus", price: 99, features: ["الدروس التفاعلية", "QCM", "الفروض", "السلاسل", "الكلاسام"] },
-  maths_premium: { name: "Maths Premium", price: 199, features: ["جميع موارد النادي", "الفيديوهات التعليمية", "الكلاسام"] },
-  maths_elite_vip: { name: "Maths Élite VIP", price: 289, features: ["جميع الموارد", "الفيديوهات التعليمية", "الكلاسام", "امتيازات VIP"] },
+  standard: { name: "Standard", price: 0, features: ["السلاسل", "الكلاسام"] },
+  maths_plus: { name: "Maths Plus", price: 0, features: ["الدروس التفاعلية", "QCM", "الفروض", "السلاسل", "الكلاسام"] },
+  maths_premium: { name: "Maths Premium", price: 0, features: ["جميع موارد النادي", "الفيديوهات التعليمية", "الكلاسام"] },
+  maths_elite_vip: { name: "Maths Élite VIP", price: 0, features: ["جميع الموارد", "الفيديوهات التعليمية", "الكلاسام", "امتيازات VIP"] },
 };
 
 function hash(value) {
@@ -272,8 +272,19 @@ function createServer({
     };
   }
   const loadCurrentYear = async () => (await loadSettings()).currentYear || defaultAcademicYear();
+  // Grand opening: every plan is free, so every student has full access.
   const activeSubscription = (student, currentYear) =>
-    student?.subscriptions?.find((item) => item.year === currentYear && item.status === "active") || null;
+    student?.subscriptions?.find((item) => item.year === currentYear && item.status === "active") || (student
+      ? {
+        id: "free-opening",
+        plan: "maths_elite_vip",
+        year: currentYear,
+        status: "active",
+        grantedFree: true,
+        grantedBy: "opening",
+        startedAt: student.createdAt || new Date().toISOString(),
+      }
+      : null);
   const planFeatures = {
     standard: new Set(["series", "classam"]),
     maths_plus: new Set(["series", "classam", "tests", "qcm", "interactive-lessons"]),
@@ -465,7 +476,7 @@ function createServer({
           title,
           term,
           steps,
-          published: oldLesson?.published || false,
+          published: oldLesson ? oldLesson.published : body.published === true,
           createdAt: oldLesson?.createdAt || new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         },
@@ -891,7 +902,7 @@ function createServer({
         sourceType,
         linkUrl: sourceType === "drive" ? driveUrl : "",
         storageName,
-        published: false,
+        published: body.published === true,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
@@ -1023,7 +1034,7 @@ function createServer({
         fileName,
         storageName,
         mimeType: MIME_TYPES[extension],
-        published: false,
+        published: body.published === true,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
@@ -1158,6 +1169,43 @@ function createServer({
       student.updatedAt = new Date().toISOString();
       await saveJson(filePaths.students, students);
       return sendJson(response, 200, { banned: student.banned });
+    }
+
+    const xpAction = url.pathname.match(/^\/api\/admin\/students\/([0-9a-f-]+)\/xp$/);
+    if (xpAction && request.method === "POST") {
+      if (!adminOnly(response, session)) return;
+      const body = await readJson(request);
+      const amount = Math.trunc(Number(body.amount));
+      if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 10000) {
+        return sendJson(response, 400, { error: "أدخل عدد XP صالحاً (بين 1 و10000)." });
+      }
+      const students = await loadStudents();
+      const student = students.find((item) => item.id === xpAction[1]);
+      if (!student) return sendJson(response, 404, { error: "التلميذ غير موجود." });
+      student.xp = Math.max(0, (Number(student.xp) || 0) + amount);
+      student.updatedAt = new Date().toISOString();
+      await saveJson(filePaths.students, students);
+      return sendJson(response, 200, { xp: student.xp });
+    }
+
+    const certificateAction = url.pathname.match(/^\/api\/admin\/students\/([0-9a-f-]+)\/certificate$/);
+    if (certificateAction && request.method === "POST") {
+      if (!adminOnly(response, session)) return;
+      const students = await loadStudents();
+      const student = students.find((item) => item.id === certificateAction[1]);
+      if (!student) return sendJson(response, 404, { error: "التلميذ غير موجود." });
+      const year = await loadCurrentYear();
+      student.certificates ||= [];
+      const certificate = {
+        id: crypto.randomUUID(),
+        milestone: "teacher",
+        year,
+        issuedAt: new Date().toISOString(),
+      };
+      student.certificates.push(certificate);
+      student.updatedAt = new Date().toISOString();
+      await saveJson(filePaths.students, students);
+      return sendJson(response, 201, certificate);
     }
 
     const subscriptionAction = url.pathname.match(/^\/api\/admin\/students\/([0-9a-f-]+)\/subscription$/);
