@@ -233,6 +233,11 @@ function createServer({
     trash: path.join(dataDirectory, "trash.json"),
   };
   const sessions = new Map();
+  const eventClients = new Set();
+  function broadcastChange(scope) {
+    const message = `event: change\ndata: ${JSON.stringify({ scope, at: Date.now() })}\n\n`;
+    for (const client of eventClients) client.write(message);
+  }
   const loginAttempts = new Map();
   const publicDirectory = path.join(__dirname, "public");
 
@@ -1629,7 +1634,35 @@ function createServer({
   const server = http.createServer(async (request, response) => {
     try {
       const url = new URL(request.url, "http://localhost");
+      if (url.pathname === "/api/events" && request.method === "GET") {
+        if (!getSession(request)) {
+          sendJson(response, 401, { error: "يلزم تسجيل الدخول أولاً." });
+          return;
+        }
+        response.writeHead(200, {
+          "Cache-Control": "no-cache, no-transform",
+          Connection: "keep-alive",
+          "Content-Type": "text/event-stream",
+          "X-Accel-Buffering": "no",
+        });
+        response.write("retry: 3000\n\n");
+        eventClients.add(response);
+        const heartbeat = setInterval(() => response.write(": ping\n\n"), 25000);
+        request.on("close", () => {
+          clearInterval(heartbeat);
+          eventClients.delete(response);
+        });
+        return;
+      }
       if (url.pathname.startsWith("/api/")) {
+        const mutating = request.method !== "GET" && request.method !== "HEAD";
+        if (mutating) {
+          response.on("finish", () => {
+            if (response.statusCode < 300 && url.pathname !== "/api/logout" && !url.pathname.endsWith("/login")) {
+              broadcastChange(url.pathname.startsWith("/api/admin/") ? "admin" : "student");
+            }
+          });
+        }
         await handleApi(request, response, url);
         return;
       }
