@@ -231,9 +231,52 @@ function createServer({
     students: path.join(dataDirectory, "students.json"),
     settings: path.join(dataDirectory, "settings.json"),
     trash: path.join(dataDirectory, "trash.json"),
+    activity: path.join(dataDirectory, "activity.json"),
   };
   const sessions = new Map();
   const eventClients = new Set();
+  const MAX_ACTIVITY_ENTRIES = 5000;
+  const ACTIVITY_LABELS = [
+    [/^\/api\/admin\/login$/, "دخول الأستاذ"],
+    [/^\/api\/(student\/)?login$|^\/api\/student\/login$/, "دخول تلميذ"],
+    [/^\/api\/student\/register$/, "تسجيل تلميذ جديد"],
+    [/^\/api\/student\/level$/, "تغيير مستوى تلميذ"],
+    [/^\/api\/admin\/advance-year$/, "تغيير السنة الدراسية"],
+    [/^\/api\/admin\/years$/, "إضافة سنة دراسية"],
+    [/^\/api\/admin\/documents/, "تعديل المستندات"],
+    [/^\/api\/admin\/lessons/, "تعديل الدروس التفاعلية"],
+    [/^\/api\/admin\/videos/, "تعديل الفيديوهات"],
+    [/^\/api\/admin\/students/, "إدارة التلاميذ"],
+    [/^\/api\/admin\/backup|^\/api\/admin\/import/, "النسخ الاحتياطي"],
+    [/^\/api\/admin\/trash/, "القمامة"],
+    [/^\/api\/admin\/announcement$/, "تحديث الإعلان"],
+    [/^\/api\/admin\/certificate/, "إعدادات الشهادة"],
+  ];
+  let activityQueue = Promise.resolve();
+  function recordActivity(request, response, url, session) {
+    const isLogin = /login$/.test(url.pathname);
+    if (response.statusCode >= 300 && !isLogin) return;
+    if (url.pathname === "/api/logout") return;
+    const label = ACTIVITY_LABELS.find(([pattern]) => pattern.test(url.pathname))?.[1] || "نشاط";
+    activityQueue = activityQueue.then(async () => {
+      let actor = session?.role === "admin" ? "الأستاذ" : "";
+      if (session?.role === "student") {
+        const student = (await loadStudents()).find((item) => item.id === session.studentId);
+        actor = student ? `تلميذ: ${student.name}` : "تلميذ";
+      }
+      if (!actor) actor = url.pathname.includes("/admin/") ? "الأستاذ" : "تلميذ";
+      const entries = await loadJson(filePaths.activity, []);
+      entries.push({
+        at: new Date().toISOString(),
+        actor,
+        action: label,
+        method: request.method,
+        path: url.pathname,
+        ok: response.statusCode < 300,
+      });
+      await saveJson(filePaths.activity, entries.slice(-MAX_ACTIVITY_ENTRIES));
+    }).catch((error) => console.error("Activity log failed:", error));
+  }
   function broadcastChange(scope) {
     const message = `event: change\ndata: ${JSON.stringify({ scope, at: Date.now() })}\n\n`;
     for (const client of eventClients) client.write(message);
@@ -820,6 +863,12 @@ function createServer({
       await saveJson(filePaths.students, students);
       await saveJson(filePaths.settings, settings);
       return sendJson(response, 200, { currentYear: year, promoted, total: students.length, levels: settings.levels });
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/admin/activity") {
+      if (!adminOnly(response, session)) return;
+      const entries = await loadJson(filePaths.activity, []);
+      return sendJson(response, 200, entries.slice(-200).reverse());
     }
 
     if (request.method === "GET" && url.pathname === "/api/admin/settings") {
@@ -1603,7 +1652,8 @@ function createServer({
     }
     const oldUploads = path.join(dataDirectory, `uploads-old-${crypto.randomUUID()}`);
     const oldData = {};
-    for (const [key, filePath] of Object.entries(filePaths)) {
+    const restoredPaths = Object.entries(filePaths).filter(([key]) => key in tempPaths);
+    for (const [key, filePath] of restoredPaths) {
       oldData[key] = await fs.readFile(filePath).catch((error) => error.code === "ENOENT" ? null : Promise.reject(error));
     }
     let swappedUploads = false;
@@ -1611,7 +1661,7 @@ function createServer({
       await fs.rename(uploadsDirectory, oldUploads);
       await fs.rename(stagedUploads, uploadsDirectory);
       swappedUploads = true;
-      for (const [key, filePath] of Object.entries(filePaths)) {
+      for (const [key, filePath] of restoredPaths) {
         await fs.rename(tempPaths[key], filePath);
       }
     } catch (error) {
@@ -1619,7 +1669,7 @@ function createServer({
         await fs.rm(uploadsDirectory, { recursive: true, force: true });
       }
       await fs.rename(oldUploads, uploadsDirectory).catch(() => {});
-      for (const [key, filePath] of Object.entries(filePaths)) {
+      for (const [key, filePath] of restoredPaths) {
         if (oldData[key]) await fs.writeFile(filePath, oldData[key], { mode: 0o600 });
         else await fs.rm(filePath, { force: true });
       }
@@ -1657,7 +1707,9 @@ function createServer({
       if (url.pathname.startsWith("/api/")) {
         const mutating = request.method !== "GET" && request.method !== "HEAD";
         if (mutating) {
+          const activitySession = getSession(request);
           response.on("finish", () => {
+            recordActivity(request, response, url, activitySession);
             if (response.statusCode < 300 && url.pathname !== "/api/logout" && !url.pathname.endsWith("/login")) {
               broadcastChange(url.pathname.startsWith("/api/admin/") ? "admin" : "student");
             }
