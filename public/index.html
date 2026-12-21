@@ -22,12 +22,15 @@
   </head>
   <body>
     <main>
+      <div class="opening-ribbon" role="note">🎉 افتتاح نادي الرياضيات — جميع الباقات مجانية للجميع! 🎉</div>
       <section id="gate" class="gate">
         <button id="theme-toggle-gate" class="theme-toggle gate-theme" type="button" aria-label="تبديل الوضع الليلي">☾</button>
         <div class="gate-card">
           <img class="gate-logo" src="/club-logo.svg" alt="" aria-hidden="true">
+          <p class="opening-badge">✨ الافتتاح الكبير ✨</p>
           <p class="eyebrow">CLUB DES MATHÉMATIQUES</p>
           <h1>نادي الرياضيات</h1>
+          <p class="opening-free">كل الباقات مجانية بمناسبة افتتاح الموقع — سجّل الآن وتعلّم بلا حدود!</p>
           <p class="teacher">الأستاذ: أمين البجاوي</p>
           <p class="gate-note">فضاء الدعم في الرياضيات للسنة السابعة أساسي</p>
 
@@ -105,6 +108,8 @@
 
         <section id="student-dashboard" class="student-dashboard hidden">
           <div class="student-welcome"><div><p class="eyebrow">فضاء التلميذ</p><h2>مرحباً، <span id="student-display-name"></span></h2></div><div class="xp-pill"><span>XP</span><strong id="student-xp">0</strong></div></div>
+          <form id="student-level-form" class="student-panel"><label>مستواي الدراسي <select name="level" id="student-level-select"></select></label> <button class="outline-button" type="submit">تغيير السنة</button> <span id="student-level-message" class="form-message" role="status"></span></form>
+          <div class="confetti" aria-hidden="true"><span>🎊</span><span>✨</span><span>🎉</span><span>⭐</span><span>🎊</span><span>✨</span></div>
           <div id="student-membership" class="membership-card"></div>
           <nav class="student-quick-links" aria-label="أقسام التلميذ">
             <button data-student-section="classam" type="button">الكلاسام</button>
@@ -119,6 +124,7 @@
 
         <section id="student-hero" class="hero">
           <div class="hero-copy">
+            <p class="opening-badge">🎉 احتفالاً بافتتاح الموقع: كل الموارد مجانية</p>
             <p class="eyebrow">فضاء التعلّم والدعم</p>
             <h1>الرياضيات خطوة<br><span>بخطوة.</span></h1>
             <p>دروس وأنشطة وموارد مراجعة مخصّصة لتلامذة السنة السابعة أساسي.</p>
@@ -131,10 +137,11 @@
 
         <section id="learning-content" class="content-section">
           <div class="section-heading">
-            <div><p class="eyebrow">المستوى الدراسي</p><h2>السنة السابعة أساسي</h2></div>
-            <span class="level-badge">السنة 7</span>
+            <div><p class="eyebrow">المستوى الدراسي</p><h2 id="student-level-title">السنة السابعة</h2></div>
+            <span class="level-badge" id="student-level-badge">السنة السابعة</span>
           </div>
           <div class="term-grid">
+            <button class="term-card" data-term="1" type="button"><span class="term-number">01</span><span class="term-title">الثلاثي الأول</span><span class="card-arrow">←</span></button>
             <button class="term-card" data-term="2" type="button"><span class="term-number">02</span><span class="term-title">الثلاثي الثاني</span><span class="card-arrow">←</span></button>
             <button class="term-card" data-term="3" type="button"><span class="term-number">03</span><span class="term-title">الثلاثي الثالث</span><span class="card-arrow">←</span></button>
           </div>
@@ -195,23 +202,30 @@
             </form>
           </section>
 
+          <section class="work-level-bar">
+            <div><p class="eyebrow">المستوى المستهدف</p><h3>أعمل الآن على: <span id="work-level-title"></span></h3><p>كل مستند أو درس تفاعلي أو سلسلة أو فيديو تضيفه يُوجَّه إلى هذا المستوى فقط، ولا يراه تلاميذ المستويات الأخرى.</p></div>
+            <label>اختيار المستوى<select id="work-level-select"></select></label>
+          </section>
+
           <form id="upload-form" class="upload-form">
             <h3 class="form-wide">إضافة مستند أو رابط Google Drive</h3>
             <label>عنوان المورد<input name="title" maxlength="120" required></label>
-            <label>الثلاثي<select name="term" required><option value="2">الثلاثي الثاني</option><option value="3">الثلاثي الثالث</option></select></label>
+            <label>الثلاثي<select name="term" required><option value="1">الثلاثي الأول</option><option value="2">الثلاثي الثاني</option><option value="3">الثلاثي الثالث</option></select></label>
             <label>نوع المورد<select name="category" required><option value="interactive-lessons">دروس تفاعلية</option><option value="qcm">اختبارات QCM</option><option value="tests">فروض مراقبة وتأليفية</option><option value="series">السلاسل</option></select></label>
             <label class="file-picker">رفع من الجهاز (PDF، Word، PowerPoint، صورة)<input name="file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg,.webp"></label>
             <label class="drive-picker">أو رابط Google Drive<input name="driveUrl" type="url" placeholder="https://drive.google.com/..."><small class="privacy-note">صلاحية الرابط يحددها إعداد المشاركة في Google Drive.</small></label>
-            <button class="primary-button upload-button" type="submit">حفظ كمسودة تجريبية</button>
+<label class="inline-check publish-check"><input name="published" type="checkbox"> نشر للعموم مباشرة (يظهر للتلاميذ فوراً)</label>
+            <button class="primary-button upload-button" type="submit">حفظ المورد</button>
             <p id="upload-message" class="form-message" role="status"></p>
           </form>
 
           <form id="video-upload-form" class="upload-form video-upload-form">
             <h3 class="form-wide">إضافة فيديو تعليمي</h3>
             <label>عنوان الفيديو<input name="title" maxlength="120" required></label>
-            <label>الثلاثي<select name="term"><option value="2">الثلاثي الثاني</option><option value="3">الثلاثي الثالث</option></select></label>
+            <label>الثلاثي<select name="term"><option value="1">الثلاثي الأول</option><option value="2">الثلاثي الثاني</option><option value="3">الثلاثي الثالث</option></select></label>
             <label class="file-picker">فيديو من الجهاز (MP4، WebM، MOV — حد أقصى 50 MB)<input name="file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" required></label>
-            <button class="primary-button upload-button" type="submit">حفظ كمسودة تجريبية</button>
+<label class="inline-check publish-check"><input name="published" type="checkbox"> نشر للعموم مباشرة (يظهر للتلاميذ فوراً)</label>
+            <button class="primary-button upload-button" type="submit">حفظ الفيديو</button>
             <p id="video-upload-message" class="form-message" role="status"></p>
           </form>
 
@@ -219,7 +233,7 @@
             <div><p class="eyebrow">المحتوى</p><h3>المستندات والدروس</h3></div>
             <div class="admin-filters">
               <label><span class="sr-only">بحث المحتوى</span><input id="admin-search" type="search" placeholder="بحث بالعنوان"></label>
-              <select id="admin-term-filter" aria-label="فلترة حسب الثلاثي"><option value="">كل الثلاثيات</option><option value="2">الثلاثي الثاني</option><option value="3">الثلاثي الثالث</option></select>
+              <select id="admin-term-filter" aria-label="فلترة حسب الثلاثي"><option value="">كل الثلاثيات</option><option value="1">الثلاثي الأول</option><option value="2">الثلاثي الثاني</option><option value="3">الثلاثي الثالث</option></select>
               <select id="admin-category-filter" aria-label="فلترة حسب القسم"><option value="">كل الأقسام</option><option value="tests">الفروض</option><option value="series">السلاسل</option><option value="qcm">QCM</option><option value="videos">الفيديوهات</option><option value="interactive-lessons">الدروس التفاعلية</option></select>
               <select id="admin-status-filter" aria-label="فلترة حسب الحالة"><option value="all">الكل</option><option value="published">منشور</option><option value="draft">مسودة تجريبية</option></select>
             </div>
@@ -231,6 +245,13 @@
               <p>إضافة سنة جديدة تجعلها السنة الحالية؛ يلزم تجديد اشتراك التلاميذ لها.</p>
             </div>
             <form id="academic-year-form"><label>السنة الجديدة<input name="year" type="text" placeholder="2027-2028" pattern="\d{4}-\d{4}" required></label><button class="outline-button" type="submit">إضافة وتفعيل السنة</button><p id="year-message" class="form-message" role="status"></p></form>
+          </section>
+          <section class="teacher-settings">
+            <div>
+              <h3>الانتقال إلى السنة الدراسية الموالية</h3>
+              <p>ينتقل كل التلاميذ إلى المستوى الموالي (السابعة ← الثامنة ← ... ← البكالوريا) وتصبح السنة الدراسية التالية هي الحالية، ويلزم تجديد الاشتراكات.</p>
+            </div>
+            <div><button id="advance-year-button" class="outline-button" type="button">تغيير السنة الدراسية</button><p id="advance-message" class="form-message" role="status"></p></div>
           </section>
           <section id="trash-panel" class="teacher-settings hidden">
             <div><h3>القمامة</h3><p>يمكن استرجاع العناصر أو حذفها نهائياً.</p></div>
@@ -271,11 +292,13 @@
         </div>
         <div class="lesson-editor-fields">
           <label>اسم الدرس<input id="lesson-title-input" name="title" required maxlength="120"></label>
-          <label>الثلاثي<select id="lesson-term-input" name="term"><option value="2">الثلاثي الثاني</option><option value="3">الثلاثي الثالث</option></select></label>
+          <label>المستوى الدراسي<select id="lesson-level-input" name="level" class="level-options"></select></label>
+          <label>الثلاثي<select id="lesson-term-input" name="term"><option value="1">الثلاثي الأول</option><option value="2">الثلاثي الثاني</option><option value="3">الثلاثي الثالث</option></select></label>
         </div>
         <div id="lesson-steps" class="lesson-steps"></div>
         <button id="add-lesson-step" class="outline-button" type="button">＋ إضافة خطوة</button>
-        <div class="editor-footer"><p id="lesson-editor-message" class="form-message" role="status"></p><button class="primary-button" type="submit">حفظ كمسودة تجريبية</button></div>
+        <label class="inline-check publish-check"><input id="lesson-published-input" type="checkbox"> نشر للعموم مباشرة</label>
+        <div class="editor-footer"><p id="lesson-editor-message" class="form-message" role="status"></p><button class="primary-button" type="submit">حفظ الدرس</button></div>
       </form>
     </dialog>
 
@@ -300,7 +323,8 @@
         <p class="eyebrow">تعديل المورد</p><h2>تحديث بيانات المستند</h2>
         <input name="id" type="hidden">
         <label>العنوان<input name="title" maxlength="120" required></label>
-        <label>الثلاثي<select name="term"><option value="2">الثلاثي الثاني</option><option value="3">الثلاثي الثالث</option></select></label>
+        <label>المستوى الدراسي<select name="level" class="level-options"></select></label>
+        <label>الثلاثي<select name="term"><option value="1">الثلاثي الأول</option><option value="2">الثلاثي الثاني</option><option value="3">الثلاثي الثالث</option></select></label>
         <label>نوع المورد<select name="category"><option value="interactive-lessons">دروس تفاعلية</option><option value="qcm">اختبارات QCM</option><option value="tests">فروض مراقبة وتأليفية</option></select></label>
         <label>رابط Google Drive (اتركه فارغاً للإبقاء على الملف أو استبداله)<input name="driveUrl" type="url"></label>
         <label>استبدال الملف من الجهاز<input name="file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg,.webp"></label>
