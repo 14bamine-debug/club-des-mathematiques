@@ -11,7 +11,9 @@ services:
         value: production
       - key: STUDENT_CODE
         sync: false
-      - key: ADMIN_PASSWORD
+      - key: ADMIN_SECRET_TEXT
+        sync: false
+      - key: ADMIN_CODE
         sync: false
       - key: DATA_DIR
         value: /var/data
