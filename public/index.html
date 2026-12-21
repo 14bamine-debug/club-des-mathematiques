@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#102c42">
+    <title>نادي الرياضيات | الأستاذ أمين البجاوي</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <section id="gate" class="gate">
+        <div class="gate-card">
+          <div class="brand-mark" aria-hidden="true">∑</div>
+          <p class="eyebrow">CLUB DES MATHÉMATIQUES</p>
+          <h1>نادي الرياضيات</h1>
+          <p class="teacher">الأستاذ: أمين البجاوي</p>
+          <p class="gate-note">فضاء الدعم في الرياضيات للسنة السابعة أساسي</p>
+          <form id="student-login" class="login-form">
+            <label for="student-code">أدخل الرمز السري للمتابعة</label>
+            <div class="input-row">
+              <input id="student-code" name="code" type="password" inputmode="numeric" autocomplete="current-password" required>
+              <button class="primary-button" type="submit">دخول</button>
+            </div>
+            <p id="student-error" class="form-message" role="status"></p>
+          </form>
+          <button id="show-admin-login" class="text-button" type="button">دخول الأستاذ</button>
+          <form id="admin-login" class="login-form hidden">
+            <label for="admin-password">كلمة مرور الإدارة</label>
+            <div class="input-row">
+              <input id="admin-password" name="password" type="password" autocomplete="current-password" required>
+              <button class="primary-button" type="submit">دخول</button>
+            </div>
+            <p id="admin-error" class="form-message" role="status"></p>
+          </form>
+        </div>
+      </section>
+
+      <section id="site" class="site hidden">
+        <header class="site-header">
+          <a class="wordmark" href="/" aria-label="نادي الرياضيات، الرئيسية">
+            <span class="brand-mark small" aria-hidden="true">∑</span>
+            <span><strong>نادي الرياضيات</strong><small>الأستاذ: أمين البجاوي</small></span>
+          </a>
+          <div class="header-actions">
+            <button id="admin-toggle" class="outline-button hidden" type="button">لوحة الأستاذ</button>
+            <button id="logout" class="text-button" type="button">خروج</button>
+          </div>
+        </header>
+
+        <section class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow">فضاء التعلّم والدعم</p>
+            <h1>الرياضيات خطوة<br><span>بخطوة.</span></h1>
+            <p>دروس وأنشطة وموارد مراجعة مخصّصة لتلامذة السنة السابعة أساسي.</p>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <span class="shape shape-one">π</span>
+            <span class="shape shape-two">x²</span>
+            <span class="shape shape-three">÷</span>
+            <span class="shape shape-four">+</span>
+            <span class="orbit"></span>
+          </div>
+        </section>
+
+        <section class="content-section">
+          <div class="section-heading">
+            <div><p class="eyebrow">المستوى الدراسي</p><h2>السنة السابعة أساسي</h2></div>
+            <span class="level-badge">السنة 7</span>
+          </div>
+          <div class="term-grid">
+            <button class="term-card" data-term="2" type="button">
+              <span class="term-number">02</span><span class="term-title">الثلاثي الثاني</span><span class="card-arrow">←</span>
+            </button>
+            <button class="term-card" data-term="3" type="button">
+              <span class="term-number">03</span><span class="term-title">الثلاثي الثالث</span><span class="card-arrow">←</span>
+            </button>
+          </div>
+
+          <div id="resources" class="resources hidden">
+            <div class="section-heading resource-heading">
+              <div><p class="eyebrow" id="selected-term-label"></p><h2>اختر نوع المورد</h2></div>
+              <button id="back-to-terms" class="text-button" type="button">← الثلاثيات</button>
+            </div>
+            <div class="category-grid">
+              <button class="category-card" data-category="interactive-lessons" type="button"><span class="category-icon">✳</span><strong>دروس تفاعلية</strong><span>افهم المفاهيم بالتدرّج</span></button>
+              <button class="category-card" data-category="qcm" type="button"><span class="category-icon">✓</span><strong>اختبارات QCM</strong><span>اختبر معلوماتك بسرعة</span></button>
+              <button class="category-card" data-category="tests" type="button"><span class="category-icon">▤</span><strong>فروض مراقبة وتأليفية</strong><span>تدرّب واستعدّ للامتحانات</span></button>
+            </div>
+            <div id="document-list" class="document-list"></div>
+          </div>
+        </section>
+
+        <section id="admin-panel" class="admin-panel hidden">
+          <div class="section-heading">
+            <div><p class="eyebrow">إدارة المحتوى</p><h2>لوحة الأستاذ</h2></div>
+            <span class="draft-count" id="draft-count"></span>
+          </div>
+          <form id="upload-form" class="upload-form">
+            <label>عنوان الوثيقة<input name="title" maxlength="120" required></label>
+            <label>الثلاثي<select name="term" required><option value="2">الثلاثي الثاني</option><option value="3">الثلاثي الثالث</option></select></label>
+            <label>نوع المورد<select name="category" required><option value="interactive-lessons">دروس تفاعلية</option><option value="qcm">اختبارات QCM</option><option value="tests">فروض مراقبة وتأليفية</option></select></label>
+            <label class="file-picker">الملف (PDF أو Word أو PowerPoint أو صورة)<input name="file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg,.webp" required></label>
+            <button class="primary-button upload-button" type="submit">حفظ كمسودة</button>
+            <p id="upload-message" class="form-message" role="status"></p>
+          </form>
+          <div id="admin-documents" class="admin-documents"></div>
+        </section>
+        <footer><span>نادي الرياضيات</span><span>الأستاذ: أمين البجاوي</span></footer>
+      </section>
+    </main>
+  </body>
+</html>

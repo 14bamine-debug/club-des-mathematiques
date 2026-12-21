@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: club-des-mathematiques
+    runtime: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: STUDENT_CODE
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DATA_DIR
+        value: /var/data
+    disk:
+      name: math-club-data
+      mountPath: /var/data
+      sizeGB: 1

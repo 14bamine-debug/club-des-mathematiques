@@ -1,0 +1,13 @@
+{
+  "name": "club-des-mathematiques",
+  "version": "1.0.0",
+  "private": true,
+  "description": "نادي الرياضيات - الأستاذ أمين البجاوي",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
