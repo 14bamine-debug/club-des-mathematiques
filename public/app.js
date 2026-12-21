@@ -5,11 +5,13 @@ const categoryLabels = {
   series: "السلاسل",
   videos: "فيديوهات تعليمية",
 };
-const termLabels = { "2": "الثلاثي الثاني", "3": "الثلاثي الثالث" };
+const LEVELS = ["السنة السابعة", "السنة الثامنة", "السنة التاسعة", "الأولى ثانوي", "الثانية ثانوي", "الثالثة ثانوي", "البكالوريا"];
+const termLabels = { "1": "الثلاثي الأول", "2": "الثلاثي الثاني", "3": "الثلاثي الثالث" };
 const mathSymbols = ["÷", "×", "±", "√", "π", "≤", "≥", "≠", "²", "³", "∈", "∉"];
 const state = {
   role: null,
   term: null,
+  workLevel: localStorage.getItem("workLevel") || LEVELS[0],
   category: null,
   documents: [],
   lessons: [],
@@ -119,6 +121,7 @@ async function showSite(role) {
     const profile = await request("/api/student/profile");
     state.profile = profile.student;
     state.certificateSettings = profile.certificateSettings;
+    state.currentYear = profile.currentYear;
     renderStudentDashboard(profile);
     const hasAccess = Boolean(profile.student.currentSubscription);
     show(document.querySelector("#subscription-wall"), !hasAccess);
@@ -154,7 +157,7 @@ function selectedResources() {
 function renderStudentResources() {
   const illustration = document.querySelector("#resource-illustration");
   illustration.classList.toggle("term-three", state.term === "3");
-  illustration.classList.toggle("term-two", state.term === "2");
+  illustration.classList.toggle("term-two", state.term === "2" || state.term === "1");
   illustration.dataset.category = state.category || "search";
   illustration.setAttribute(
     "aria-label",
@@ -203,7 +206,7 @@ function renderAdminItems() {
   const status = document.querySelector("#admin-status-filter").value;
   const items = allResources().filter((item) => {
     const isPublished = Boolean(item.published);
-    return (!term || item.term === term) &&
+    return (item.level || LEVELS[0]) === state.workLevel && (!term || item.term === term) &&
       (!category || item.category === category) &&
       (status === "all" || (status === "published" ? isPublished : !isPublished)) &&
       (!query || item.title.toLocaleLowerCase().includes(query));
@@ -217,7 +220,7 @@ function renderAdminItems() {
     return `<article class="admin-document">
       <div class="admin-document-info">
         <strong>${escapeHtml(item.title)}</strong>
-        <small>${escapeHtml(termLabels[item.term])} · ${escapeHtml(label)}</small>
+        <small>${escapeHtml(item.level || LEVELS[0])} · ${escapeHtml(termLabels[item.term])} · ${escapeHtml(label)}</small>
         <span class="status-badge ${item.published ? "published" : "draft"}">${item.published ? "منشور" : "مسودة تجريبية"}</span>
       </div>
       <div class="admin-actions">
@@ -241,7 +244,7 @@ function renderStudentDashboard(profile) {
   const membership = document.querySelector("#student-membership");
   if (student.currentSubscription) {
     const plan = profile.plans[student.currentSubscription.plan];
-    membership.innerHTML = `<span class="status-badge published">اشتراك نشط</span><strong>${escapeHtml(plan?.name || student.currentSubscription.plan)}</strong><small>${escapeHtml(student.currentSubscription.year)}${student.currentSubscription.grantedFree ? " · منحة من الأستاذ" : ""}</small>`;
+    membership.innerHTML = `<span class="status-badge published">🎉 مجاني بمناسبة الافتتاح</span><strong>وصول كامل لكل موارد النادي</strong><small>${escapeHtml(student.currentSubscription.year)}</small>`;
     document.querySelector("#subscription-status").textContent = "اشتراكك مفعّل؛ استمتع بموارد النادي.";
     const contact = document.querySelector("#elite-contact");
     if (student.eliteContactPhone) {
@@ -266,23 +269,36 @@ function renderStudentDashboard(profile) {
   renderCertificate();
 }
 
+function certificateHtml(certificate, studentName, settings, year) {
+  const color = escapeHtml(settings.color || "#1d5fc4");
+  const signatory = escapeHtml(settings.signatory || "أمين البجاوي").replace(/^الأستاذ\s+/, "");
+  return `<article class="certificate" style="--certificate-color:${color}">
+    <span class="cert-corner c1"></span><span class="cert-corner c2"></span><span class="cert-corner c3"></span><span class="cert-corner c4"></span>
+    <div class="certificate-inner">
+      <div class="cert-brand"><img src="/club-logo.svg" alt="" class="cert-logo"><span>[ club de mathématiques ]</span></div>
+      <h2>${escapeHtml(settings.title || "شهادة تقدير")} وتميّز</h2>
+      <div class="cert-divider"><span>∑</span></div>
+      <p class="cert-lead">بكل فخر واعتزاز، يقدّم موقع <b>club de mathématiques</b> — بإشراف الأستاذ <b>أمين البجاوي</b> — هذه الشهادة تكريمًا وتمجيدًا للمثابرة العالية والتفوّق المشرّف للتلميذ(ة):</p>
+      <strong class="certificate-student">${escapeHtml(studentName)}</strong>
+      <p>تقديرًا لروحه التحليلية، وشغفه بالأرقام والبرهان، وقدرته على تحويل التحديات الرياضية إلى إبداعٍ يُحتذى به، وذلك برسم السنة الدراسية: <b>${escapeHtml(certificate.year || year || "")}</b>.</p>
+      <p>إنّ مسارك في club de mathématiques يبرهن أن العقل المنظّم والاجتهاد المستمر يصنعان الفارق، ويجعلان منك نموذجًا يُفتخر به في مجتمع الرياضيات.</p>
+      <p class="cert-wish">مع أطيب التمنيات بمزيد من التألق والنجاحات.</p>
+      <div class="certificate-signature"><div><small>إمضاء الأستاذ</small><span class="cert-sign">${signatory ? "الأستاذ " + signatory : ""}</span></div><div><small>المنصة</small><span>club de mathématiques</span></div></div>
+    </div>
+  </article>`;
+}
+
 function renderCertificate() {
   const container = document.querySelector("#student-certificate");
-  const certificate = state.profile?.certificates?.find((item) => item.milestone === 100);
-  if (!certificate) {
-    container.innerHTML = '<p class="empty-state">ستصدر لك شهادة تلقائياً عند بلوغ 100 XP.</p>';
+  const certificates = state.profile?.certificates || [];
+  if (!certificates.length) {
+    container.innerHTML = '<p class="empty-state">ستصدر لك شهادة عند بلوغ 100 XP أو حين يمنحك الأستاذ شهادة.</p>';
     return;
   }
   const settings = state.certificateSettings || {};
-  container.innerHTML = `<article class="certificate" style="--certificate-color:${escapeHtml(settings.color || "#168a78")}">
-    <svg class="certificate-flourish" viewBox="0 0 640 120" aria-hidden="true"><path d="M20 100 Q160 0 320 60 T620 18 M25 108 Q165 8 325 68 T625 26" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="320" cy="58" r="8" fill="currentColor"/></svg>
-    <p class="eyebrow">CLUB DES MATHÉMATIQUES</p>
-    <h2>${escapeHtml(settings.title || "شهادة تقدير")}</h2>
-    <p>تُمنح هذه الشهادة إلى</p><strong class="certificate-student">${escapeHtml(state.profile.name)}</strong>
-    <p>تقديراً لاجتهاده وبلوغه 100 نقطة خبرة في الرياضيات.</p>
-    <div class="certificate-signature"><span>${escapeHtml(settings.signatory || "الأستاذ أمين البجاوي")}</span><small>${new Date(certificate.issuedAt).toLocaleDateString("ar-TN")}</small></div>
-    <button id="print-certificate" class="outline-button no-print" type="button">طباعة الشهادة</button>
-  </article>`;
+  container.innerHTML = certificates.slice().reverse().map((certificate) =>
+    certificateHtml(certificate, state.profile.name, settings, state.currentYear)).join("") +
+    '<button id="print-certificate" class="outline-button no-print" type="button">طباعة الشهادة</button>';
   document.querySelector("#print-certificate").addEventListener("click", () => window.print());
 }
 
@@ -291,12 +307,8 @@ async function loadTeacherSettings() {
   const form = document.querySelector("#certificate-form");
   form.elements.title.value = settings.certificate?.title || "شهادة تقدير";
   form.elements.signatory.value = settings.certificate?.signatory || "الأستاذ أمين البجاوي";
-  form.elements.color.value = settings.certificate?.color || "#168a78";
+  form.elements.color.value = settings.certificate?.color || "#1d5fc4";
   document.querySelector("#academic-year-form [name=year]").value = settings.currentYear || "";
-  document.querySelector("#levels-list").textContent = settings.levels.join("، ");
-  const missing = settings.allLevels.filter((level) => !settings.levels.includes(level));
-  document.querySelector("#level-select").innerHTML = missing.map((level) => `<option>${level}</option>`).join("");
-  document.querySelector("#level-form button").disabled = !missing.length;
 }
 
 async function refreshStats() {
@@ -540,7 +552,9 @@ uploadForm.addEventListener("submit", async (event) => {
     const payload = {
       title: formData.get("title"),
       term: formData.get("term"),
+      level: state.workLevel,
       category: formData.get("category"),
+      published: formData.get("published") === "on",
       driveUrl,
     };
     if (file?.size) {
@@ -561,7 +575,8 @@ uploadForm.addEventListener("submit", async (event) => {
 function resetLessonEditor(lesson = null, title = "") {
   editingLessonId = lesson?.id || null;
   document.querySelector("#lesson-title-input").value = lesson?.title || title;
-  document.querySelector("#lesson-term-input").value = lesson?.term || state.term || "2";
+  document.querySelector("#lesson-term-input").value = lesson?.term || state.term || "1";
+  document.querySelector("#lesson-level-input").value = lesson?.level || state.workLevel;
   document.querySelector("#lesson-editor-title").textContent = lesson ? "تعديل الدرس التفاعلي" : "إنشاء درس تفاعلي";
   document.querySelector("#lesson-editor-message").textContent = "";
   document.querySelector("#lesson-steps").replaceChildren();
@@ -706,7 +721,9 @@ document.querySelector("#lesson-editor-form").addEventListener("submit", async (
     const payload = {
       title: document.querySelector("#lesson-title-input").value.trim(),
       term: document.querySelector("#lesson-term-input").value,
+      level: document.querySelector("#lesson-level-input").value,
       steps,
+      published: document.querySelector("#lesson-published-input").checked,
     };
     if (editingLessonId) payload.id = editingLessonId;
     submitButton.disabled = true;
@@ -871,6 +888,7 @@ document.querySelector("#admin-items").addEventListener("click", async (event) =
     form.elements.id.value = item.id;
     form.elements.title.value = item.title;
     form.elements.term.value = item.term;
+    form.elements.level.value = item.level || LEVELS[0];
     form.elements.category.value = item.category;
     form.elements.driveUrl.value = item.sourceType === "drive" ? item.linkUrl : "";
     editDocumentDialog.showModal();
@@ -915,6 +933,7 @@ document.querySelector("#edit-document-form").addEventListener("submit", async (
   const payload = {
     title: data.get("title"),
     term: data.get("term"),
+    level: data.get("level"),
     category: data.get("category"),
     driveUrl: data.get("driveUrl"),
   };
@@ -972,10 +991,11 @@ async function openStudents() {
     const list = document.querySelector("#student-list");
     list.innerHTML = students.length ? students.map((student) => `
       <article class="student-row">
-        <div><strong>${escapeHtml(student.name)} <small>@${escapeHtml(student.username || "")}</small></strong><small>${student.xp || 0} XP · ${student.visits} دخول · ${student.currentSubscription ? escapeHtml(student.currentSubscription.plan) : "بلا اشتراك للسنة الحالية"}</small></div>
+        <div><strong>${escapeHtml(student.name)} <small>@${escapeHtml(student.username || "")}</small></strong><small>${student.xp || 0} XP · ${student.visits} دخول · ${(student.certificates || []).length + " شهادة"}</small></div>
         <span class="status-badge ${student.banned ? "draft" : "published"}">${student.banned ? "محظور" : "نشط"}</span>
         <div class="student-admin-actions">
-          <button class="outline-button" data-subscribe-id="${escapeHtml(student.id)}" data-student-name="${escapeHtml(student.name)}" type="button">منح اشتراك</button>
+          <button class="outline-button" data-xp-id="${escapeHtml(student.id)}" data-student-name="${escapeHtml(student.name)}" type="button">＋ منح XP</button>
+          <button class="outline-button" data-cert-id="${escapeHtml(student.id)}" data-student-name="${escapeHtml(student.name)}" type="button">🎓 منح شهادة</button>
           <button class="${student.banned ? "outline-button" : "ban-button"}" data-student-id="${escapeHtml(student.id)}" data-banned="${student.banned}" type="button">${student.banned ? "فك الحظر" : "حظر / بان"}</button>
         </div>
       </article>`).join("") : '<p class="empty-state">لا يوجد تلاميذ مسجلون حتى الآن.</p>';
@@ -989,14 +1009,33 @@ document.querySelector("#open-students").addEventListener("click", openStudents)
 document.querySelector("#open-students-shortcut").addEventListener("click", openStudents);
 
 document.querySelector("#student-list").addEventListener("click", async (event) => {
-  const grant = event.target.closest("button[data-subscribe-id]");
-  if (grant) {
-    const form = document.querySelector("#subscription-grant-form");
-    form.elements.studentId.value = grant.dataset.subscribeId;
-    form.elements.year.value = document.querySelector("#academic-year-form [name=year]").value;
-    document.querySelector("#grant-student-name").textContent = grant.dataset.studentName;
-    document.querySelector("#grant-message").textContent = "";
-    subscriptionGrantDialog.showModal();
+  const xpButton = event.target.closest("button[data-xp-id]");
+  if (xpButton) {
+    const value = window.prompt(`كم نقطة XP تمنح للتلميذ ${xpButton.dataset.studentName}؟ (استعمل رقماً سالباً للخصم)`, "10");
+    if (value === null) return;
+    try {
+      await request(`/api/admin/students/${encodeURIComponent(xpButton.dataset.xpId)}/xp`, {
+        method: "POST",
+        body: JSON.stringify({ amount: Number(value) }),
+      });
+      await openStudents();
+    } catch (error) {
+      window.alert(error.message);
+    }
+    return;
+  }
+  const certButton = event.target.closest("button[data-cert-id]");
+  if (certButton) {
+    if (!window.confirm(`منح شهادة تقدير وتميّز للتلميذ ${certButton.dataset.studentName}؟`)) return;
+    try {
+      await request(`/api/admin/students/${encodeURIComponent(certButton.dataset.certId)}/certificate`, {
+        method: "POST",
+        body: "{}",
+      });
+      window.alert("تم منح الشهادة.");
+    } catch (error) {
+      window.alert(error.message);
+    }
     return;
   }
   const button = event.target.closest("button[data-student-id]");
@@ -1089,6 +1128,7 @@ document.querySelector("#video-upload-form").addEventListener("submit", async (e
       body: JSON.stringify({
         title: data.get("title"),
         term: data.get("term"),
+        level: state.workLevel,
         fileName: file.name,
         fileData: await readFileAsBase64(file),
       }),
@@ -1232,19 +1272,6 @@ window.setInterval(() => {
   loadSiteSettings().catch(() => {});
 }, 30000);
 
-document.querySelector("#level-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const message = document.querySelector("#level-message");
-  try {
-    const level = new FormData(event.currentTarget).get("level");
-    await request("/api/admin/levels", { method: "POST", body: JSON.stringify({ level }) });
-    message.textContent = `أُضيفت ${level}.`;
-    await loadTeacherSettings();
-  } catch (error) {
-    message.textContent = error.message;
-  }
-});
-
 document.querySelector("#advance-year-button").addEventListener("click", async () => {
   if (!confirm("سيُنقل كل التلاميذ إلى المستوى الموالي وتتغير السنة الدراسية. متأكد؟")) return;
   const message = document.querySelector("#advance-message");
@@ -1265,8 +1292,28 @@ document.querySelector("#student-level-form").addEventListener("submit", async (
     await request("/api/student/level", { method: "POST", body: JSON.stringify({ level }) });
     document.querySelector("#student-level-title").textContent = level;
     document.querySelector("#student-level-badge").textContent = level;
-    message.textContent = "تم تغيير السنة.";
+    message.textContent = "تم تغيير المستوى.";
+    await loadContent();
+    renderStudentResources();
   } catch (error) {
     message.textContent = error.message;
   }
 });
+
+
+function setupLevelSelectors() {
+  const options = LEVELS.map((level) => `<option>${escapeHtml(level)}</option>`).join("");
+  document.querySelectorAll(".level-options").forEach((select) => { select.innerHTML = options; });
+  const workSelect = document.querySelector("#work-level-select");
+  workSelect.innerHTML = options;
+  if (!LEVELS.includes(state.workLevel)) state.workLevel = LEVELS[0];
+  const apply = () => {
+    workSelect.value = state.workLevel;
+    document.querySelector("#work-level-title").textContent = state.workLevel;
+    localStorage.setItem("workLevel", state.workLevel);
+    renderAdminItems();
+  };
+  workSelect.addEventListener("change", () => { state.workLevel = workSelect.value; apply(); });
+  apply();
+}
+setupLevelSelectors();

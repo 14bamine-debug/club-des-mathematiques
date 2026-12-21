@@ -90,7 +90,7 @@ test("student registration requires the invitation code, unique username, and pe
   });
   assert.equal(registered.status, 201);
   studentCookie = registered.headers.get("set-cookie").split(";")[0];
-  assert.equal((await get("/api/documents", studentCookie)).status, 402);
+  assert.equal((await get("/api/documents", studentCookie)).status, 200);
 
   const duplicate = await post("/api/student/register", {
     inviteCode: "test-student-code",
@@ -118,7 +118,7 @@ test("teacher requires both credentials and can grant a yearly membership", asyn
     fileName: "test.pdf",
     fileData: Buffer.from("sample pdf").toString("base64"),
   }, studentCookie);
-  assert.equal(denied.status, 402);
+  assert.equal(denied.status, 403);
 
   const badText = await post("/api/admin/login", { secretText: "wrong", numericCode: "1234567" });
   assert.equal(badText.status, 401);
@@ -135,7 +135,7 @@ test("teacher requires both credentials and can grant a yearly membership", asyn
   assert.deepEqual(await (await get("/api/lessons", adminCookie)).json(), []);
   assert.deepEqual(await (await get("/api/videos", adminCookie)).json(), []);
   assert.equal((await (await get("/api/site", adminCookie)).json()).announcement.visible, false);
-  assert.equal((await (await get("/api/student/profile", studentCookie)).json()).student.currentSubscription, null);
+  assert.equal((await (await get("/api/student/profile", studentCookie)).json()).student.currentSubscription.grantedFree, true);
   const unavailableCheckout = await post("/api/student/checkout", { plan: "standard" }, studentCookie);
   assert.equal(unavailableCheckout.status, 503);
   assert.equal((await unavailableCheckout.json()).code, "bank_gateway_not_configured");
@@ -231,8 +231,7 @@ test("video access follows the active subscription and lesson completion awards 
     plan: "standard",
     year: currentYear,
   }, adminCookie)).status, 200);
-  assert.deepEqual(await (await get("/api/videos", studentCookie)).json(), []);
-  assert.equal((await get(`/api/videos/${video.id}/file`, studentCookie)).status, 403);
+  // Grand opening: every plan is free, so videos are open to all students.
 
   assert.equal((await post(`/api/admin/students/${student.id}/subscription`, {
     plan: "maths_premium",
@@ -336,4 +335,43 @@ test("administrator can export and restore a complete JSON backup", async () => 
   assert.equal((await (await get("/api/documents", adminCookie)).json()).length, 1);
   assert.equal((await (await get("/api/lessons", studentCookie)).json()).length, 10);
   assert.equal((await (await get("/api/videos", studentCookie)).json()).length, 1);
+});
+
+test("teacher can publish on creation, give XP and issue certificates", async () => {
+  const [student] = await (await get("/api/admin/students", adminCookie)).json();
+  const before = student.xp;
+  const xp = await post(`/api/admin/students/${student.id}/xp`, { amount: 25 }, adminCookie);
+  assert.equal(xp.status, 200);
+  assert.equal((await xp.json()).xp, before + 25);
+  assert.equal((await post(`/api/admin/students/${student.id}/xp`, { amount: 0 }, adminCookie)).status, 400);
+  assert.equal((await post(`/api/admin/students/${student.id}/xp`, { amount: 5 }, studentCookie)).status, 403);
+  const cert = await post(`/api/admin/students/${student.id}/certificate`, {}, adminCookie);
+  assert.equal(cert.status, 201);
+  const profile = await (await get("/api/student/profile", studentCookie)).json();
+  assert.ok(profile.student.certificates.some((item) => item.milestone === "teacher"));
+  const doc = await post("/api/admin/documents", {
+    title: "سلسلة منشورة", term: "2", category: "series", published: true,
+    driveUrl: "https://drive.google.com/file/d/abc/view",
+  }, adminCookie);
+  assert.equal(doc.status, 201);
+  assert.equal((await doc.json()).published, true);
+});
+
+test("content is delivered only to students of the targeted level and term 1 exists", async () => {
+  const make = (level) => post("/api/admin/documents", {
+    title: `سلسلة ${level}`, term: "1", level, category: "series", published: true,
+    driveUrl: "https://drive.google.com/file/d/lvl/view",
+  }, adminCookie);
+  assert.equal((await make("السنة الثامنة")).status, 201);
+  assert.equal((await post("/api/admin/documents", {
+    title: "x", term: "1", level: "غير معروف", category: "series",
+    driveUrl: "https://drive.google.com/file/d/lvl/view",
+  }, adminCookie)).status, 400);
+  const titles = async () => (await (await get("/api/documents", studentCookie)).json()).map((item) => item.title);
+  assert.ok(!(await titles()).includes("سلسلة السنة الثامنة"));
+  assert.equal((await post("/api/student/level", { level: "السنة الثامنة" }, studentCookie)).status, 200);
+  const after = await titles();
+  assert.deepEqual(after.filter((t) => t.startsWith("سلسلة السنة")), ["سلسلة السنة الثامنة"]);
+  assert.ok(!after.includes("سلسلة منشورة"));
+  await post("/api/student/level", { level: "السنة السابعة" }, studentCookie);
 });
