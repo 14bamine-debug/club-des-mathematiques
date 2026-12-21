@@ -115,7 +115,7 @@ async function showSite(role) {
     if (role === "admin") {
       show(document.querySelector("#student-hero"), true);
       show(document.querySelector("#learning-content"), true);
-      await Promise.all([loadContent(), refreshStats(), loadTeacherSettings()]);
+      await Promise.all([loadContent(), refreshStats(), loadTeacherSettings(), loadActivity()]);
       return;
     }
     const profile = await request("/api/student/profile");
@@ -310,6 +310,15 @@ async function loadTeacherSettings() {
   form.elements.color.value = settings.certificate?.color || "#1d5fc4";
   document.querySelector("#academic-year-form [name=year]").value = settings.currentYear || "";
 }
+
+async function loadActivity() {
+  const list = document.querySelector("#activity-list");
+  const entries = await request("/api/admin/activity");
+  list.innerHTML = entries.length
+    ? entries.map((entry) => `<li class="${entry.ok ? "" : "failed"}"><time>${escapeHtml(new Date(entry.at).toLocaleString("ar-TN"))}</time><strong>${escapeHtml(entry.actor)}</strong><span>${escapeHtml(entry.action)}${entry.ok ? "" : " (فشل)"}</span></li>`).join("")
+    : "<li>لا يوجد نشاط مسجّل بعد.</li>";
+}
+document.querySelector("#refresh-activity").addEventListener("click", () => loadActivity().catch(() => {}));
 
 async function refreshStats() {
   if (state.role !== "admin") return;
@@ -1273,7 +1282,7 @@ async function refreshLive() {
   if (!state.role) return;
   try {
     if (state.role === "admin") {
-      await Promise.all([loadContent(), refreshStats(), loadTeacherSettings(), loadSiteSettings()]);
+      await Promise.all([loadContent(), refreshStats(), loadTeacherSettings(), loadSiteSettings(), loadActivity()]);
       return;
     }
     const profile = await request("/api/student/profile");
