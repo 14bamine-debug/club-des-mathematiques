@@ -5,11 +5,13 @@ const categoryLabels = {
   series: "السلاسل",
   videos: "فيديوهات تعليمية",
 };
-const termLabels = { "2": "الثلاثي الثاني", "3": "الثلاثي الثالث" };
+const LEVELS = ["السنة السابعة", "السنة الثامنة", "السنة التاسعة", "الأولى ثانوي", "الثانية ثانوي", "الثالثة ثانوي", "البكالوريا"];
+const termLabels = { "1": "الثلاثي الأول", "2": "الثلاثي الثاني", "3": "الثلاثي الثالث" };
 const mathSymbols = ["÷", "×", "±", "√", "π", "≤", "≥", "≠", "²", "³", "∈", "∉"];
 const state = {
   role: null,
   term: null,
+  workLevel: localStorage.getItem("workLevel") || LEVELS[0],
   category: null,
   documents: [],
   lessons: [],
@@ -155,7 +157,7 @@ function selectedResources() {
 function renderStudentResources() {
   const illustration = document.querySelector("#resource-illustration");
   illustration.classList.toggle("term-three", state.term === "3");
-  illustration.classList.toggle("term-two", state.term === "2");
+  illustration.classList.toggle("term-two", state.term === "2" || state.term === "1");
   illustration.dataset.category = state.category || "search";
   illustration.setAttribute(
     "aria-label",
@@ -204,7 +206,7 @@ function renderAdminItems() {
   const status = document.querySelector("#admin-status-filter").value;
   const items = allResources().filter((item) => {
     const isPublished = Boolean(item.published);
-    return (!term || item.term === term) &&
+    return (item.level || LEVELS[0]) === state.workLevel && (!term || item.term === term) &&
       (!category || item.category === category) &&
       (status === "all" || (status === "published" ? isPublished : !isPublished)) &&
       (!query || item.title.toLocaleLowerCase().includes(query));
@@ -218,7 +220,7 @@ function renderAdminItems() {
     return `<article class="admin-document">
       <div class="admin-document-info">
         <strong>${escapeHtml(item.title)}</strong>
-        <small>${escapeHtml(termLabels[item.term])} · ${escapeHtml(label)}</small>
+        <small>${escapeHtml(item.level || LEVELS[0])} · ${escapeHtml(termLabels[item.term])} · ${escapeHtml(label)}</small>
         <span class="status-badge ${item.published ? "published" : "draft"}">${item.published ? "منشور" : "مسودة تجريبية"}</span>
       </div>
       <div class="admin-actions">
@@ -268,7 +270,7 @@ function renderStudentDashboard(profile) {
 }
 
 function certificateHtml(certificate, studentName, settings, year) {
-  const color = escapeHtml(settings.color || "#168a78");
+  const color = escapeHtml(settings.color || "#1d5fc4");
   const signatory = escapeHtml(settings.signatory || "أمين البجاوي").replace(/^الأستاذ\s+/, "");
   return `<article class="certificate" style="--certificate-color:${color}">
     <span class="cert-corner c1"></span><span class="cert-corner c2"></span><span class="cert-corner c3"></span><span class="cert-corner c4"></span>
@@ -305,12 +307,8 @@ async function loadTeacherSettings() {
   const form = document.querySelector("#certificate-form");
   form.elements.title.value = settings.certificate?.title || "شهادة تقدير";
   form.elements.signatory.value = settings.certificate?.signatory || "الأستاذ أمين البجاوي";
-  form.elements.color.value = settings.certificate?.color || "#168a78";
+  form.elements.color.value = settings.certificate?.color || "#1d5fc4";
   document.querySelector("#academic-year-form [name=year]").value = settings.currentYear || "";
-  document.querySelector("#levels-list").textContent = settings.levels.join("، ");
-  const missing = settings.allLevels.filter((level) => !settings.levels.includes(level));
-  document.querySelector("#level-select").innerHTML = missing.map((level) => `<option>${level}</option>`).join("");
-  document.querySelector("#level-form button").disabled = !missing.length;
 }
 
 async function refreshStats() {
@@ -554,6 +552,7 @@ uploadForm.addEventListener("submit", async (event) => {
     const payload = {
       title: formData.get("title"),
       term: formData.get("term"),
+      level: state.workLevel,
       category: formData.get("category"),
       published: formData.get("published") === "on",
       driveUrl,
@@ -576,7 +575,8 @@ uploadForm.addEventListener("submit", async (event) => {
 function resetLessonEditor(lesson = null, title = "") {
   editingLessonId = lesson?.id || null;
   document.querySelector("#lesson-title-input").value = lesson?.title || title;
-  document.querySelector("#lesson-term-input").value = lesson?.term || state.term || "2";
+  document.querySelector("#lesson-term-input").value = lesson?.term || state.term || "1";
+  document.querySelector("#lesson-level-input").value = lesson?.level || state.workLevel;
   document.querySelector("#lesson-editor-title").textContent = lesson ? "تعديل الدرس التفاعلي" : "إنشاء درس تفاعلي";
   document.querySelector("#lesson-editor-message").textContent = "";
   document.querySelector("#lesson-steps").replaceChildren();
@@ -721,6 +721,7 @@ document.querySelector("#lesson-editor-form").addEventListener("submit", async (
     const payload = {
       title: document.querySelector("#lesson-title-input").value.trim(),
       term: document.querySelector("#lesson-term-input").value,
+      level: document.querySelector("#lesson-level-input").value,
       steps,
       published: document.querySelector("#lesson-published-input").checked,
     };
@@ -887,6 +888,7 @@ document.querySelector("#admin-items").addEventListener("click", async (event) =
     form.elements.id.value = item.id;
     form.elements.title.value = item.title;
     form.elements.term.value = item.term;
+    form.elements.level.value = item.level || LEVELS[0];
     form.elements.category.value = item.category;
     form.elements.driveUrl.value = item.sourceType === "drive" ? item.linkUrl : "";
     editDocumentDialog.showModal();
@@ -931,6 +933,7 @@ document.querySelector("#edit-document-form").addEventListener("submit", async (
   const payload = {
     title: data.get("title"),
     term: data.get("term"),
+    level: data.get("level"),
     category: data.get("category"),
     driveUrl: data.get("driveUrl"),
   };
@@ -1125,6 +1128,7 @@ document.querySelector("#video-upload-form").addEventListener("submit", async (e
       body: JSON.stringify({
         title: data.get("title"),
         term: data.get("term"),
+        level: state.workLevel,
         fileName: file.name,
         fileData: await readFileAsBase64(file),
       }),
@@ -1268,19 +1272,6 @@ window.setInterval(() => {
   loadSiteSettings().catch(() => {});
 }, 30000);
 
-document.querySelector("#level-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const message = document.querySelector("#level-message");
-  try {
-    const level = new FormData(event.currentTarget).get("level");
-    await request("/api/admin/levels", { method: "POST", body: JSON.stringify({ level }) });
-    message.textContent = `أُضيفت ${level}.`;
-    await loadTeacherSettings();
-  } catch (error) {
-    message.textContent = error.message;
-  }
-});
-
 document.querySelector("#advance-year-button").addEventListener("click", async () => {
   if (!confirm("سيُنقل كل التلاميذ إلى المستوى الموالي وتتغير السنة الدراسية. متأكد؟")) return;
   const message = document.querySelector("#advance-message");
@@ -1301,8 +1292,28 @@ document.querySelector("#student-level-form").addEventListener("submit", async (
     await request("/api/student/level", { method: "POST", body: JSON.stringify({ level }) });
     document.querySelector("#student-level-title").textContent = level;
     document.querySelector("#student-level-badge").textContent = level;
-    message.textContent = "تم تغيير السنة.";
+    message.textContent = "تم تغيير المستوى.";
+    await loadContent();
+    renderStudentResources();
   } catch (error) {
     message.textContent = error.message;
   }
 });
+
+
+function setupLevelSelectors() {
+  const options = LEVELS.map((level) => `<option>${escapeHtml(level)}</option>`).join("");
+  document.querySelectorAll(".level-options").forEach((select) => { select.innerHTML = options; });
+  const workSelect = document.querySelector("#work-level-select");
+  workSelect.innerHTML = options;
+  if (!LEVELS.includes(state.workLevel)) state.workLevel = LEVELS[0];
+  const apply = () => {
+    workSelect.value = state.workLevel;
+    document.querySelector("#work-level-title").textContent = state.workLevel;
+    localStorage.setItem("workLevel", state.workLevel);
+    renderAdminItems();
+  };
+  workSelect.addEventListener("change", () => { state.workLevel = workSelect.value; apply(); });
+  apply();
+}
+setupLevelSelectors();

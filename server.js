@@ -17,7 +17,7 @@ const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_ATTEMPT_LIMIT = 8;
 const CATEGORY_VALUES = new Set(["interactive-lessons", "qcm", "tests", "series"]);
-const TERMS = new Set(["2", "3"]);
+const TERMS = new Set(["1", "2", "3"]);
 const DOCUMENT_EXTENSIONS = new Set([
   ".pdf", ".doc", ".docx", ".ppt", ".pptx", ".png", ".jpg", ".jpeg", ".webp",
 ]);
@@ -126,6 +126,15 @@ function normalizedName(value) {
 }
 
 const LEVELS = ["السنة السابعة", "السنة الثامنة", "السنة التاسعة", "الأولى ثانوي", "الثانية ثانوي", "الثالثة ثانوي", "البكالوريا"];
+
+function itemLevel(item) {
+  return LEVELS.includes(item?.level) ? item.level : LEVELS[0];
+}
+
+function resolveLevel(value, previous) {
+  if (value === undefined || value === null || value === "") return itemLevel(previous);
+  return LEVELS.includes(value) ? value : null;
+}
 
 function defaultAcademicYear(date = new Date()) {
   const start = date.getMonth() >= 8 ? date.getFullYear() : date.getFullYear() - 1;
@@ -253,8 +262,8 @@ function createServer({
       announcement: { text: "", visible: false },
       academicYears: [currentYear],
       currentYear,
-      levels: [LEVELS[0]],
-      certificate: { title: "شهادة تقدير", signatory: "الأستاذ أمين البجاوي", color: "#168a78" },
+      levels: [...LEVELS],
+      certificate: { title: "شهادة تقدير", signatory: "الأستاذ أمين البجاوي", color: "#1d5fc4" },
     };
     const stored = await loadJson(filePaths.settings, defaults);
     return {
@@ -265,9 +274,7 @@ function createServer({
         ? stored.academicYears
         : defaults.academicYears,
       currentYear: stored.currentYear || defaults.currentYear,
-      levels: Array.isArray(stored.levels) && stored.levels.length
-        ? LEVELS.filter((level) => stored.levels.includes(level))
-        : defaults.levels,
+      levels: [...LEVELS],
       certificate: { ...defaults.certificate, ...stored.certificate },
     };
   }
@@ -429,6 +436,8 @@ function createServer({
   async function createLesson(body, oldLesson = null) {
     const title = cleanText(body.title);
     const term = String(body.term);
+    const level = resolveLevel(body.level, oldLesson);
+    if (!level) return { error: "المستوى الدراسي غير صالح." };
     if (!title || !TERMS.has(term) || !Array.isArray(body.steps) || body.steps.length === 0 || body.steps.length > 30) {
       return { error: "تحقق من عنوان الدرس والثلاثي وأضف خطوة واحدة على الأقل." };
     }
@@ -475,6 +484,7 @@ function createServer({
           id,
           title,
           term,
+          level,
           steps,
           published: oldLesson ? oldLesson.published : body.published === true,
           createdAt: oldLesson?.createdAt || new Date().toISOString(),
@@ -816,7 +826,7 @@ function createServer({
     if (request.method === "POST" && url.pathname === "/api/admin/certificate-settings") {
       if (!adminOnly(response, session)) return;
       const body = await readJson(request);
-      const color = /^#[0-9a-f]{6}$/i.test(body.color) ? body.color : "#168a78";
+      const color = /^#[0-9a-f]{6}$/i.test(body.color) ? body.color : "#1d5fc4";
       const settings = await loadSettings();
       settings.certificate = {
         title: cleanText(body.title, 100) || "شهادة تقدير",
@@ -856,7 +866,7 @@ function createServer({
       const student = students.find((item) => item.id === session.studentId);
       const year = await loadCurrentYear();
       return sendJson(response, 200, documents.filter((item) =>
-        item.published && studentHasFeature(student, item.category, year),
+        item.published && itemLevel(item) === itemLevel(student) && studentHasFeature(student, item.category, year),
       ));
     }
 
@@ -866,6 +876,8 @@ function createServer({
       const title = cleanText(body.title);
       const term = String(body.term);
       const category = body.category;
+      const level = resolveLevel(body.level, null);
+      if (!level) return sendJson(response, 400, { error: "المستوى الدراسي غير صالح." });
       const fileName = typeof body.fileName === "string" ? path.basename(body.fileName) : "";
       const extension = fileExtension(fileName);
       const driveUrl = cleanText(body.driveUrl, 2048);
@@ -896,6 +908,7 @@ function createServer({
         id: crypto.randomUUID(),
         title,
         term,
+        level,
         category,
         fileName: sourceType === "file" ? fileName : "",
         mimeType,
@@ -945,6 +958,8 @@ function createServer({
       if (!document) return sendJson(response, 404, { error: "العنصر غير موجود." });
       const title = cleanText(body.title);
       const term = String(body.term);
+      const level = resolveLevel(body.level, document);
+      if (!level) return sendJson(response, 400, { error: "المستوى الدراسي غير صالح." });
       if (!title || !TERMS.has(term) || !CATEGORY_VALUES.has(body.category)) {
         return sendJson(response, 400, { error: "تحقق من العنوان والثلاثي ونوع المورد." });
       }
@@ -977,6 +992,7 @@ function createServer({
       Object.assign(document, {
         title,
         term,
+        level,
         category: body.category,
         fileName: newFileName,
         mimeType: newMimeType,
@@ -997,7 +1013,7 @@ function createServer({
       const student = students.find((item) => item.id === session.studentId);
       const year = await loadCurrentYear();
       return sendJson(response, 200, lessons.filter((item) =>
-        item.published && studentHasFeature(student, "interactive-lessons", year),
+        item.published && itemLevel(item) === itemLevel(student) && studentHasFeature(student, "interactive-lessons", year),
       ));
     }
 
@@ -1009,7 +1025,7 @@ function createServer({
       const student = students.find((item) => item.id === session.studentId);
       const year = await loadCurrentYear();
       return sendJson(response, 200, videos.filter((item) =>
-        item.published && studentHasFeature(student, "videos", year),
+        item.published && itemLevel(item) === itemLevel(student) && studentHasFeature(student, "videos", year),
       ));
     }
 
@@ -1018,6 +1034,8 @@ function createServer({
       const body = await readJson(request, MAX_VIDEO_REQUEST_BYTES);
       const title = cleanText(body.title);
       const term = String(body.term);
+      const level = resolveLevel(body.level, null);
+      if (!level) return sendJson(response, 400, { error: "المستوى الدراسي غير صالح." });
       const fileName = typeof body.fileName === "string" ? path.basename(body.fileName) : "";
       const extension = fileExtension(fileName);
       if (!title || !TERMS.has(term) || !VIDEO_EXTENSIONS.has(extension)) {
@@ -1031,6 +1049,7 @@ function createServer({
         id: crypto.randomUUID(),
         title,
         term,
+        level,
         fileName,
         storageName,
         mimeType: MIME_TYPES[extension],
@@ -1075,6 +1094,9 @@ function createServer({
       if (role !== "admin") {
         const students = await loadStudents();
         const student = students.find((item) => item.id === session.studentId);
+        if (itemLevel(video) !== itemLevel(student)) {
+          return sendJson(response, 403, { error: "هذا الفيديو غير متاح لمستواك الدراسي." });
+        }
         if (!studentHasFeature(student, "videos", await loadCurrentYear())) {
           return sendJson(response, 403, { error: "الفيديوهات التعليمية متاحة ضمن باقات Maths Premium وMaths Élite VIP." });
         }
@@ -1142,6 +1164,9 @@ function createServer({
       if (role !== "admin") {
         const students = await loadStudents();
         const student = students.find((item) => item.id === session.studentId);
+        if (itemLevel(lesson) !== itemLevel(student)) {
+          return sendJson(response, 403, { error: "هذا الدرس غير متاح لمستواك الدراسي." });
+        }
         if (!studentHasFeature(student, "interactive-lessons", await loadCurrentYear())) {
           return sendJson(response, 403, { error: "الدروس التفاعلية غير متاحة ضمن باقتك الحالية." });
         }
@@ -1347,6 +1372,9 @@ function createServer({
       if (role !== "admin") {
         const students = await loadStudents();
         const student = students.find((item) => item.id === session.studentId);
+        if (itemLevel(document) !== itemLevel(student)) {
+          return sendJson(response, 403, { error: "هذا المورد غير متاح لمستواك الدراسي." });
+        }
         if (!studentHasFeature(student, document.category, await loadCurrentYear())) {
           return sendJson(response, 403, { error: "هذا المورد غير متاح ضمن باقتك الحالية." });
         }
@@ -1541,7 +1569,7 @@ function createServer({
         signatory: cleanText(backup.settings.certificate?.signatory, 100) || "الأستاذ أمين البجاوي",
         color: /^#[0-9a-f]{6}$/i.test(backup.settings.certificate?.color)
           ? backup.settings.certificate.color
-          : "#168a78",
+          : "#1d5fc4",
       },
     };
     const stagingDirectory = path.join(dataDirectory, `restore-${crypto.randomUUID()}`);
@@ -1656,7 +1684,7 @@ function createServer({
           announcement: { text: "", visible: false },
           academicYears: [defaultAcademicYear()],
           currentYear: defaultAcademicYear(),
-          certificate: { title: "شهادة تقدير", signatory: "الأستاذ أمين البجاوي", color: "#168a78" },
+          certificate: { title: "شهادة تقدير", signatory: "الأستاذ أمين البجاوي", color: "#1d5fc4" },
         }
         : [];
       await loadJson(filePath, fallback);
