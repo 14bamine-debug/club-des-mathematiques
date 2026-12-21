@@ -22,12 +22,15 @@
   </head>
   <body>
     <main>
+      <div class="opening-ribbon" role="note">🎉 افتتاح نادي الرياضيات — جميع الباقات مجانية للجميع! 🎉</div>
       <section id="gate" class="gate">
         <button id="theme-toggle-gate" class="theme-toggle gate-theme" type="button" aria-label="تبديل الوضع الليلي">☾</button>
         <div class="gate-card">
           <img class="gate-logo" src="/club-logo.svg" alt="" aria-hidden="true">
+          <p class="opening-badge">✨ الافتتاح الكبير ✨</p>
           <p class="eyebrow">CLUB DES MATHÉMATIQUES</p>
           <h1>نادي الرياضيات</h1>
+          <p class="opening-free">كل الباقات مجانية بمناسبة افتتاح الموقع — سجّل الآن وتعلّم بلا حدود!</p>
           <p class="teacher">الأستاذ: أمين البجاوي</p>
           <p class="gate-note">فضاء الدعم في الرياضيات للسنة السابعة أساسي</p>
 
@@ -105,6 +108,7 @@
 
         <section id="student-dashboard" class="student-dashboard hidden">
           <div class="student-welcome"><div><p class="eyebrow">فضاء التلميذ</p><h2>مرحباً، <span id="student-display-name"></span></h2></div><div class="xp-pill"><span>XP</span><strong id="student-xp">0</strong></div></div>
+          <div class="confetti" aria-hidden="true"><span>🎊</span><span>✨</span><span>🎉</span><span>⭐</span><span>🎊</span><span>✨</span></div>
           <div id="student-membership" class="membership-card"></div>
           <nav class="student-quick-links" aria-label="أقسام التلميذ">
             <button data-student-section="classam" type="button">الكلاسام</button>
@@ -119,6 +123,7 @@
 
         <section id="student-hero" class="hero">
           <div class="hero-copy">
+            <p class="opening-badge">🎉 احتفالاً بافتتاح الموقع: كل الموارد مجانية</p>
             <p class="eyebrow">فضاء التعلّم والدعم</p>
             <h1>الرياضيات خطوة<br><span>بخطوة.</span></h1>
             <p>دروس وأنشطة وموارد مراجعة مخصّصة لتلامذة السنة السابعة أساسي.</p>
@@ -202,7 +207,8 @@
             <label>نوع المورد<select name="category" required><option value="interactive-lessons">دروس تفاعلية</option><option value="qcm">اختبارات QCM</option><option value="tests">فروض مراقبة وتأليفية</option><option value="series">السلاسل</option></select></label>
             <label class="file-picker">رفع من الجهاز (PDF، Word، PowerPoint، صورة)<input name="file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg,.webp"></label>
             <label class="drive-picker">أو رابط Google Drive<input name="driveUrl" type="url" placeholder="https://drive.google.com/..."><small class="privacy-note">صلاحية الرابط يحددها إعداد المشاركة في Google Drive.</small></label>
-            <button class="primary-button upload-button" type="submit">حفظ كمسودة تجريبية</button>
+<label class="inline-check publish-check"><input name="published" type="checkbox"> نشر للعموم مباشرة (يظهر للتلاميذ فوراً)</label>
+            <button class="primary-button upload-button" type="submit">حفظ المورد</button>
             <p id="upload-message" class="form-message" role="status"></p>
           </form>
 
@@ -211,7 +217,8 @@
             <label>عنوان الفيديو<input name="title" maxlength="120" required></label>
             <label>الثلاثي<select name="term"><option value="2">الثلاثي الثاني</option><option value="3">الثلاثي الثالث</option></select></label>
             <label class="file-picker">فيديو من الجهاز (MP4، WebM، MOV — حد أقصى 50 MB)<input name="file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" required></label>
-            <button class="primary-button upload-button" type="submit">حفظ كمسودة تجريبية</button>
+<label class="inline-check publish-check"><input name="published" type="checkbox"> نشر للعموم مباشرة (يظهر للتلاميذ فوراً)</label>
+            <button class="primary-button upload-button" type="submit">حفظ الفيديو</button>
             <p id="video-upload-message" class="form-message" role="status"></p>
           </form>
 
@@ -275,7 +282,8 @@
         </div>
         <div id="lesson-steps" class="lesson-steps"></div>
         <button id="add-lesson-step" class="outline-button" type="button">＋ إضافة خطوة</button>
-        <div class="editor-footer"><p id="lesson-editor-message" class="form-message" role="status"></p><button class="primary-button" type="submit">حفظ كمسودة تجريبية</button></div>
+        <label class="inline-check publish-check"><input id="lesson-published-input" type="checkbox"> نشر للعموم مباشرة</label>
+        <div class="editor-footer"><p id="lesson-editor-message" class="form-message" role="status"></p><button class="primary-button" type="submit">حفظ الدرس</button></div>
       </form>
     </dialog>
 
