@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img">
+  <defs>
+    <linearGradient id="club" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#35b69a"/>
+      <stop offset="1" stop-color="#117f70"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="152" height="152" rx="43" fill="#e5f5f0"/>
+  <circle cx="80" cy="80" r="52" fill="none" stroke="url(#club)" stroke-width="3" opacity=".3"/>
+  <path d="M37 67h86M37 93h86M62 36v88M98 36v88" fill="none" stroke="#168a78" stroke-width="2" opacity=".18"/>
+  <text x="80" y="105" text-anchor="middle" font-family="Georgia,serif" font-size="78" font-weight="700" fill="url(#club)">∑</text>
+</svg>

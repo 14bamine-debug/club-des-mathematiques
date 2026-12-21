@@ -5,7 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#102c42">
     <meta name="description" content="نادي الرياضيات للأستاذ أمين البجاوي: دروس تفاعلية واختبارات وفروض دعم للسنة السابعة أساسي.">
+    <meta name="description" lang="fr" content="Club des mathématiques de l'enseignant Amine Bejaoui : cours interactifs, QCM et devoirs de soutien pour la 7e année de l'enseignement de base.">
     <meta name="keywords" content="نادي الرياضيات, رياضيات, السنة السابعة أساسي, تونس, الأستاذ أمين البجاوي">
+    <meta name="keywords" lang="fr" content="club des mathématiques, mathématiques, 7e année, Tunisie, cours interactifs, devoirs">
     <meta property="og:title" content="نادي الرياضيات | Club des mathématiques">
     <meta property="og:description" content="دروس تفاعلية وموارد دعم في الرياضيات للسنة السابعة أساسي. Cours et ressources de mathématiques pour la 7e année.">
     <meta property="og:locale" content="ar_TN">
@@ -23,7 +25,7 @@
       <section id="gate" class="gate">
         <button id="theme-toggle-gate" class="theme-toggle gate-theme" type="button" aria-label="تبديل الوضع الليلي">☾</button>
         <div class="gate-card">
-          <div class="brand-mark" aria-hidden="true">∑</div>
+          <img class="gate-logo" src="/club-logo.svg" alt="" aria-hidden="true">
           <p class="eyebrow">CLUB DES MATHÉMATIQUES</p>
           <h1>نادي الرياضيات</h1>
           <p class="teacher">الأستاذ: أمين البجاوي</p>
@@ -34,14 +36,31 @@
             <button id="admin-tab" class="login-tab" role="tab" aria-selected="false" aria-controls="admin-login" type="button">دخول الأستاذ</button>
           </div>
           <form id="student-login" class="login-form" role="tabpanel" aria-labelledby="student-tab">
-            <label for="student-name">الاسم واللقب</label>
-            <input id="student-name" name="fullName" type="text" maxlength="80" autocomplete="name" required>
-            <label for="student-code">الرمز السري</label>
+            <label for="student-username">اسم المستخدم</label>
+            <input id="student-username" name="username" type="text" maxlength="24" autocomplete="username" required>
+            <label for="student-password">الرمز الشخصي</label>
             <div class="input-row">
-              <input id="student-code" name="code" type="password" inputmode="numeric" autocomplete="current-password" required>
+              <input id="student-password" name="password" type="password" autocomplete="current-password" required>
               <button class="primary-button" type="submit">دخول</button>
             </div>
             <p id="student-error" class="form-message" role="alert"></p>
+            <button id="show-registration" class="text-button" type="button">تسجيل حساب جديد</button>
+          </form>
+          <form id="student-register" class="login-form hidden">
+            <p class="registration-note">للتسجيل لأول مرة أدخل رمز الدعوة العام، ثم أنشئ اسم مستخدم ورمزاً شخصياً.</p>
+            <label for="invite-code">رمز الدعوة العام</label>
+            <input id="invite-code" name="inviteCode" type="password" inputmode="numeric" autocomplete="off" required>
+            <label for="register-full-name">الاسم واللقب</label>
+            <input id="register-full-name" name="fullName" type="text" maxlength="80" autocomplete="name" required>
+            <button id="suggest-usernames" class="outline-button" type="button">اقترح أسماء مستخدم</button>
+            <div id="username-suggestions" class="username-suggestions"></div>
+            <label for="register-username">اسم المستخدم</label>
+            <input id="register-username" name="username" type="text" minlength="3" maxlength="24" autocomplete="username" required>
+            <label for="register-password">الرمز الشخصي (8 أحرف على الأقل)</label>
+            <input id="register-password" name="password" type="password" minlength="8" autocomplete="new-password" required>
+            <button class="primary-button" type="submit">إنشاء الحساب</button>
+            <p id="register-error" class="form-message" role="alert"></p>
+            <button id="back-to-login" class="text-button" type="button">لديّ حساب — تسجيل الدخول</button>
           </form>
           <form id="admin-login" class="login-form hidden" role="tabpanel" aria-labelledby="admin-tab">
             <label for="admin-secret-text">الرمز الكتابي السري</label>
@@ -62,7 +81,7 @@
       <section id="site" class="site hidden">
         <header class="site-header">
           <a class="wordmark" href="/" aria-label="نادي الرياضيات، الرئيسية">
-            <span class="brand-mark small" aria-hidden="true">∑</span>
+            <img class="club-logo" src="/club-logo.svg" alt="" aria-hidden="true">
             <span><strong>نادي الرياضيات</strong><small>الأستاذ: أمين البجاوي</small></span>
           </a>
           <div class="header-actions">
@@ -73,7 +92,32 @@
         </header>
         <aside id="announcement-banner" class="announcement-banner hidden" role="status"></aside>
 
-        <section class="hero">
+        <section id="subscription-wall" class="subscription-wall hidden">
+          <p class="eyebrow">ABONNEMENTS ANNUELS</p>
+          <h1>اختر باقتك للسنة الدراسية <span id="subscription-year"></span></h1>
+          <p id="subscription-status" class="subscription-status">تُفتح الموارد بعد تفعيل اشتراكك السنوي.</p>
+          <div id="plan-cards" class="plan-grid"></div>
+          <div class="bank-payment-notice">
+            الدفع بالبطاقة البنكية يحتاج ربط بوابة الدفع الإلكتروني للبنك والتحقق من الدفع من الخادم. لم تُفعّل المدفوعات بعد؛ لا تدخل بيانات بطاقتك هنا.
+          </div>
+          <div id="elite-contact" class="elite-contact hidden"></div>
+        </section>
+
+        <section id="student-dashboard" class="student-dashboard hidden">
+          <div class="student-welcome"><div><p class="eyebrow">فضاء التلميذ</p><h2>مرحباً، <span id="student-display-name"></span></h2></div><div class="xp-pill"><span>XP</span><strong id="student-xp">0</strong></div></div>
+          <div id="student-membership" class="membership-card"></div>
+          <nav class="student-quick-links" aria-label="أقسام التلميذ">
+            <button data-student-section="classam" type="button">الكلاسام</button>
+            <button data-student-section="tests" type="button">الفروض</button>
+            <button data-student-section="series" type="button">السلاسل</button>
+            <button data-student-section="videos" type="button">الفيديوهات</button>
+            <button data-student-section="certificate" type="button">شهادتي</button>
+          </nav>
+          <div id="student-leaderboard" class="student-panel hidden"></div>
+          <div id="student-certificate" class="certificate-shell hidden"></div>
+        </section>
+
+        <section id="student-hero" class="hero">
           <div class="hero-copy">
             <p class="eyebrow">فضاء التعلّم والدعم</p>
             <h1>الرياضيات خطوة<br><span>بخطوة.</span></h1>
@@ -85,7 +129,7 @@
           </div>
         </section>
 
-        <section class="content-section">
+        <section id="learning-content" class="content-section">
           <div class="section-heading">
             <div><p class="eyebrow">المستوى الدراسي</p><h2>السنة السابعة أساسي</h2></div>
             <span class="level-badge">السنة 7</span>
@@ -100,11 +144,19 @@
               <div><p class="eyebrow" id="selected-term-label"></p><h2>ابحث في موارد الثلاثي</h2></div>
               <button id="back-to-terms" class="text-button" type="button">← الثلاثيات</button>
             </div>
+            <svg id="resource-illustration" class="resource-illustration term-two" viewBox="0 0 560 100" role="img" aria-label="زخرفة رياضية للثلاثي">
+              <path d="M14 70C95 10 150 92 230 41S372 12 546 67" fill="none" stroke="currentColor" stroke-width="2"/>
+              <circle cx="103" cy="43" r="18" fill="none" stroke="currentColor" stroke-width="2"/>
+              <circle cx="405" cy="45" r="28" fill="none" stroke="currentColor" stroke-width="2"/>
+              <text x="255" y="67" font-size="38" fill="currentColor">π  ×  √</text>
+            </svg>
             <label class="search-box"><span aria-hidden="true">⌕</span><input id="resource-search" type="search" placeholder="ابحث عن درس أو فرض أو QCM..." aria-label="ابحث عن الموارد"></label>
             <div class="category-grid">
               <button class="category-card" data-category="interactive-lessons" type="button"><span class="category-icon">✳</span><strong>دروس تفاعلية</strong><span>افهم المفاهيم بالتدرّج</span></button>
               <button class="category-card" data-category="qcm" type="button"><span class="category-icon">✓</span><strong>اختبارات QCM</strong><span>اختبر معلوماتك بسرعة</span></button>
               <button class="category-card" data-category="tests" type="button"><span class="category-icon">▤</span><strong>فروض مراقبة وتأليفية</strong><span>تدرّب واستعدّ للامتحانات</span></button>
+              <button class="category-card" data-category="series" type="button"><span class="category-icon">▦</span><strong>السلاسل</strong><span>تمارين للتدريب</span></button>
+              <button class="category-card" data-category="videos" type="button"><span class="category-icon">▷</span><strong>فيديوهات تعليمية</strong><span>شاهد الشرح المرئي</span></button>
             </div>
             <div id="document-list" class="document-list"></div>
           </div>
@@ -124,6 +176,14 @@
             <article class="stat-card"><strong id="stat-students">0</strong><span>تلاميذ مسجلون</span></article>
             <article class="stat-card"><strong id="stat-banned">0</strong><span>تلاميذ محظورون</span></article>
           </div>
+          <nav class="teacher-quick-links" aria-label="قائمة الأستاذ">
+            <button data-admin-section="classam" type="button">الكلاسام</button>
+            <button data-admin-section="tests" type="button">الفروض</button>
+            <button data-admin-section="series" type="button">السلاسل</button>
+            <button id="open-students-shortcut" type="button">قائمة التلاميذ</button>
+            <button id="open-trash" type="button">القمامة</button>
+            <button id="open-cert-studio" type="button">استوديو الشهادات</button>
+          </nav>
 
           <section class="announcement-editor">
             <div><h3>إعلان عاجل</h3><p>يظهر للتلاميذ عند دخولهم ويمكن تعديله أو إخفاؤه.</p></div>
@@ -139,11 +199,20 @@
             <h3 class="form-wide">إضافة مستند أو رابط Google Drive</h3>
             <label>عنوان المورد<input name="title" maxlength="120" required></label>
             <label>الثلاثي<select name="term" required><option value="2">الثلاثي الثاني</option><option value="3">الثلاثي الثالث</option></select></label>
-            <label>نوع المورد<select name="category" required><option value="interactive-lessons">دروس تفاعلية</option><option value="qcm">اختبارات QCM</option><option value="tests">فروض مراقبة وتأليفية</option></select></label>
+            <label>نوع المورد<select name="category" required><option value="interactive-lessons">دروس تفاعلية</option><option value="qcm">اختبارات QCM</option><option value="tests">فروض مراقبة وتأليفية</option><option value="series">السلاسل</option></select></label>
             <label class="file-picker">رفع من الجهاز (PDF، Word، PowerPoint، صورة)<input name="file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg,.webp"></label>
             <label class="drive-picker">أو رابط Google Drive<input name="driveUrl" type="url" placeholder="https://drive.google.com/..."><small class="privacy-note">صلاحية الرابط يحددها إعداد المشاركة في Google Drive.</small></label>
             <button class="primary-button upload-button" type="submit">حفظ كمسودة تجريبية</button>
             <p id="upload-message" class="form-message" role="status"></p>
+          </form>
+
+          <form id="video-upload-form" class="upload-form video-upload-form">
+            <h3 class="form-wide">إضافة فيديو تعليمي</h3>
+            <label>عنوان الفيديو<input name="title" maxlength="120" required></label>
+            <label>الثلاثي<select name="term"><option value="2">الثلاثي الثاني</option><option value="3">الثلاثي الثالث</option></select></label>
+            <label class="file-picker">فيديو من الجهاز (MP4، WebM، MOV — حد أقصى 50 MB)<input name="file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" required></label>
+            <button class="primary-button upload-button" type="submit">حفظ كمسودة تجريبية</button>
+            <p id="video-upload-message" class="form-message" role="status"></p>
           </form>
 
           <div class="admin-list-heading">
@@ -151,10 +220,26 @@
             <div class="admin-filters">
               <label><span class="sr-only">بحث المحتوى</span><input id="admin-search" type="search" placeholder="بحث بالعنوان"></label>
               <select id="admin-term-filter" aria-label="فلترة حسب الثلاثي"><option value="">كل الثلاثيات</option><option value="2">الثلاثي الثاني</option><option value="3">الثلاثي الثالث</option></select>
+              <select id="admin-category-filter" aria-label="فلترة حسب القسم"><option value="">كل الأقسام</option><option value="tests">الفروض</option><option value="series">السلاسل</option><option value="qcm">QCM</option><option value="videos">الفيديوهات</option><option value="interactive-lessons">الدروس التفاعلية</option></select>
               <select id="admin-status-filter" aria-label="فلترة حسب الحالة"><option value="all">الكل</option><option value="published">منشور</option><option value="draft">مسودة تجريبية</option></select>
             </div>
           </div>
           <div id="admin-items" class="admin-documents"></div>
+          <section class="teacher-settings">
+            <div>
+              <h3>السنة الدراسية</h3>
+              <p>إضافة سنة جديدة تجعلها السنة الحالية؛ يلزم تجديد اشتراك التلاميذ لها.</p>
+            </div>
+            <form id="academic-year-form"><label>السنة الجديدة<input name="year" type="text" placeholder="2027-2028" pattern="\d{4}-\d{4}" required></label><button class="outline-button" type="submit">إضافة وتفعيل السنة</button><p id="year-message" class="form-message" role="status"></p></form>
+          </section>
+          <section id="trash-panel" class="teacher-settings hidden">
+            <div><h3>القمامة</h3><p>يمكن استرجاع العناصر أو حذفها نهائياً.</p></div>
+            <div id="trash-list" class="admin-documents"></div>
+          </section>
+          <section id="certificate-studio" class="teacher-settings hidden">
+            <div><h3>استوديو الشهادات</h3><p>يُصدر التلميذ شهادة آلية عند بلوغ 100 XP؛ اضبط شكلها هنا.</p></div>
+            <form id="certificate-form"><label>عنوان الشهادة<input name="title" maxlength="100" required></label><label>اسم الموقّع<input name="signatory" maxlength="100" required></label><label>لون الشهادة<input name="color" type="color" value="#168a78"></label><button class="outline-button" type="submit">حفظ تصميم الشهادة</button><p id="certificate-message" class="form-message" role="status"></p></form>
+          </section>
           <div class="backup-tools">
             <div><h3>النسخ الاحتياطي</h3><p>يشمل الدروس والمسودات والوثائق والإعدادات وسجلات التلاميذ.</p></div>
             <div>
@@ -200,6 +285,7 @@
       <div class="progress-track"><span id="lesson-progress"></span></div>
       <p id="lesson-step-count" class="step-count"></p>
       <div id="lesson-step-content" class="lesson-step-content"></div>
+      <p id="lesson-completion-message" class="form-message" role="status"></p>
       <div class="viewer-actions"><button id="previous-step" class="outline-button" type="button">السابق</button><button id="next-step" class="primary-button" type="button">الخطوة التالية</button></div>
     </dialog>
 
@@ -220,6 +306,19 @@
         <label>استبدال الملف من الجهاز<input name="file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg,.webp"></label>
         <button class="primary-button" type="submit">حفظ التعديلات</button>
         <p id="edit-document-message" class="form-message" role="status"></p>
+      </form>
+    </dialog>
+
+    <dialog id="subscription-grant-dialog" class="modal">
+      <form id="subscription-grant-form">
+        <button class="dialog-close" data-close-grant type="button" aria-label="إغلاق">×</button>
+        <p class="eyebrow">منح اشتراك مجاني</p>
+        <h2 id="grant-student-name"></h2>
+        <input name="studentId" type="hidden">
+        <label>الباقة<select name="plan"><option value="standard">Standard — 40 DT</option><option value="maths_plus">Maths Plus — 99 DT</option><option value="maths_premium">Maths Premium — 199 DT</option><option value="maths_elite_vip">Maths Élite VIP — 289 DT</option></select></label>
+        <label>السنة الدراسية<input name="year" type="text" required></label>
+        <button class="primary-button" type="submit">منح الاشتراك مجاناً</button>
+        <p id="grant-message" class="form-message" role="status"></p>
       </form>
     </dialog>
   </body>

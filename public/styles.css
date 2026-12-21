@@ -391,3 +391,101 @@ footer { display: flex; justify-content: space-between; margin-top: 68px; paddin
   .student-row button { grid-column: 2; grid-row: 1 / 3; }
   .editor-footer { align-items: flex-start; flex-direction: column; }
 }
+
+.gate-logo { display: block; width: 76px; height: 76px; margin: 0 auto 17px; }
+.club-logo { width: 43px; height: 43px; flex: 0 0 auto; border-radius: 13px; }
+.registration-note { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.8; }
+.student-register { display: grid; gap: 5px; }
+.username-suggestions { display: flex; flex-wrap: wrap; gap: 6px; }
+.username-suggestion { padding: 5px 9px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); color: var(--teal-dark); direction: ltr; font: 11px "DM Sans", sans-serif; }
+.subscription-wall { max-width: 1040px; margin: 45px auto; padding: 28px; border: 1px solid var(--line); border-radius: 21px; background: var(--surface); text-align: center; }
+.subscription-wall h1 { margin: 5px 0 10px; font-size: clamp(24px, 4vw, 35px); }
+.subscription-wall h1 span { color: var(--teal-dark); }
+.subscription-status { color: var(--muted); }
+.plan-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 13px; margin-top: 24px; text-align: right; }
+.plan-card { padding: 20px 17px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
+.plan-card h2 { min-height: 55px; margin: 0; font: 700 20px "DM Sans", sans-serif; }
+.plan-price { margin: 10px 0; color: var(--teal-dark); font: 700 29px "DM Sans", sans-serif; }
+.plan-price span { color: var(--muted); font-size: 12px; font-weight: 400; }
+.plan-card ul { min-height: 112px; padding-right: 18px; color: var(--muted); font-size: 12px; line-height: 2; }
+.plan-card .outline-button { width: 100%; font-size: 11px; }
+.bank-payment-notice { margin-top: 17px; padding: 13px 15px; border: 1px solid #e8d39e; border-radius: 10px; background: #fff8e6; color: #735a1e; font-size: 12px; line-height: 1.9; }
+.elite-contact { margin-top: 12px; padding: 12px; border-radius: 10px; background: #e8f5ed; color: #18764d; font-weight: 700; }
+.student-dashboard { margin: 30px 0; padding: 22px; border: 1px solid var(--line); border-radius: 19px; background: var(--surface); }
+.student-welcome { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
+.student-welcome h2 { margin: 0; font-size: 22px; }
+.student-welcome .eyebrow { margin-bottom: 5px; }
+.xp-pill { display: flex; align-items: center; gap: 9px; padding: 10px 14px; border: 1px solid #edd59d; border-radius: 20px; background: #fff8e7; color: #725b23; }
+.xp-pill span { font: 600 12px "DM Sans", sans-serif; }
+.xp-pill strong { font: 700 20px "DM Sans", sans-serif; }
+.membership-card { display: flex; align-items: center; gap: 10px; margin: 14px 0; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.membership-card strong { font: 700 14px "DM Sans", sans-serif; }
+.membership-card small { color: var(--muted); }
+.student-quick-links, .teacher-quick-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+.student-quick-links button, .teacher-quick-links button { padding: 8px 13px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--ink); font-size: 12px; }
+.student-quick-links button:hover, .teacher-quick-links button:hover { border-color: var(--teal); color: var(--teal-dark); }
+.student-panel { margin-top: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.student-panel h3 { margin-top: 0; }
+.leaderboard-row { display: grid; grid-template-columns: 35px 1fr auto; align-items: center; gap: 9px; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+.leaderboard-row > span { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 50%; background: #eaf5f0; color: var(--teal-dark); font: 700 12px "DM Sans", sans-serif; }
+.leaderboard-row small { color: var(--muted); }
+.student-admin-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.student-admin-actions .outline-button, .student-admin-actions .ban-button { padding: 6px 9px; font-size: 10px; }
+.student-row > div:first-child strong small { display: inline; margin: 0 0 0 5px; direction: ltr; }
+.resource-illustration { display: block; width: 100%; height: 75px; margin: 0 0 16px; color: #7ab9a8; opacity: .8; }
+.resource-illustration.term-three { color: #c99a5b; }
+.resource-illustration[data-category="tests"] { color: #5183a0; }
+.resource-illustration[data-category="series"] { color: #a77aa8; }
+.resource-illustration[data-category="videos"] { color: #bb7774; }
+.video-card { overflow: hidden; padding: 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
+.video-card h3 { margin: 0 0 10px; font-size: 14px; }
+.video-card video { display: block; width: 100%; max-height: 360px; border-radius: 8px; background: #10191e; }
+.video-card p { margin: 9px 0 0; color: var(--muted); font-size: 11px; }
+.teacher-settings { display: grid; grid-template-columns: minmax(190px, .7fr) 1.3fr; gap: 16px; margin: 18px 0; padding: 17px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.teacher-settings h3 { margin: 0; font-size: 15px; }
+.teacher-settings p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+.teacher-settings form { display: flex; flex-wrap: wrap; align-items: end; gap: 9px; }
+.teacher-settings label { display: grid; gap: 5px; min-width: 125px; color: var(--muted); font-size: 11px; }
+.teacher-settings input:not([type=color]) { height: 38px; padding: 0 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--input); color: var(--ink); direction: ltr; }
+.teacher-settings input[type=color] { width: 45px; height: 38px; padding: 3px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); }
+.teacher-settings .form-message { flex-basis: 100%; }
+.certificate-shell { margin: 14px 0; }
+.certificate { position: relative; overflow: hidden; padding: 30px; border: 5px double var(--certificate-color); background: #fffdf6; color: #20394a; text-align: center; }
+.certificate .eyebrow { margin-top: 24px; color: var(--certificate-color); }
+.certificate h2 { margin: 8px 0; color: var(--certificate-color); font-size: 28px; }
+.certificate-student { display: block; margin: 12px; font-size: 25px; }
+.certificate-flourish { position: absolute; top: 0; left: 0; width: 100%; height: 85px; color: var(--certificate-color); opacity: .4; }
+.certificate-signature { display: flex; justify-content: space-between; margin: 30px 12px 0; border-top: 1px solid #d5dfda; padding-top: 12px; font-size: 12px; }
+.certificate .no-print { margin-top: 15px; }
+.resource-illustration[data-category] { transition: color .2s ease; }
+.gate-card .login-form > .outline-button { margin-bottom: 8px; }
+
+[data-theme="dark"] .subscription-wall,
+[data-theme="dark"] .student-dashboard,
+[data-theme="dark"] .student-panel,
+[data-theme="dark"] .plan-card,
+[data-theme="dark"] .teacher-settings { background: var(--surface); color: var(--ink); }
+[data-theme="dark"] .membership-card { background: var(--paper); }
+[data-theme="dark"] .bank-payment-notice { border-color: #75643a; background: #352f20; color: #f1d78f; }
+[data-theme="dark"] .xp-pill { border-color: #75643a; background: #352f20; color: #f1d78f; }
+
+@media (max-width: 900px) {
+  .plan-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 620px) {
+  .plan-grid { grid-template-columns: 1fr; }
+  .plan-card h2, .plan-card ul { min-height: auto; }
+  .subscription-wall { margin: 22px 0; padding: 20px 14px; }
+  .teacher-settings { grid-template-columns: 1fr; }
+  .student-welcome { align-items: flex-start; }
+  .membership-card { align-items: flex-start; flex-direction: column; }
+  .gate-logo { width: 65px; height: 65px; }
+}
+
+@media print {
+  body * { visibility: hidden !important; }
+  #student-certificate, #student-certificate * { visibility: visible !important; }
+  #student-certificate { position: absolute; inset: 0; width: 100%; margin: 0; }
+  .no-print { display: none !important; }
+  .certificate { min-height: 90vh; padding: 65px; }
+}

@@ -66,19 +66,51 @@ test("private resources and files require a student or teacher session", async (
   assert.equal((await get("/api/documents/00000000-0000-0000-0000-000000000000/file")).status, 401);
 });
 
-test("student must provide a valid code and a name; successful entry is recorded", async () => {
-  const invalid = await post("/api/login", { code: "wrong", fullName: "ريم بن علي" });
+test("student registration requires the invitation code, unique username, and personal password", async () => {
+  const invalid = await post("/api/student/register", {
+    inviteCode: "wrong",
+    fullName: "ريم بن علي",
+    username: "reem1",
+    password: "student-password",
+  });
   assert.equal(invalid.status, 401);
 
-  const missingName = await post("/api/login", { code: "test-student-code", fullName: "" });
-  assert.equal(missingName.status, 400);
+  const suggestions = await post("/api/student/suggestions", {
+    inviteCode: "test-student-code",
+    fullName: "ريم بن علي",
+  });
+  assert.equal(suggestions.status, 200);
+  assert.ok((await suggestions.json()).suggestions.length > 0);
 
-  const valid = await post("/api/login", { code: "test-student-code", fullName: "ريم بن علي" });
-  assert.equal(valid.status, 200);
-  studentCookie = valid.headers.get("set-cookie").split(";")[0];
+  const registered = await post("/api/student/register", {
+    inviteCode: "test-student-code",
+    fullName: "ريم بن علي",
+    username: "reem1",
+    password: "student-password",
+  });
+  assert.equal(registered.status, 201);
+  studentCookie = registered.headers.get("set-cookie").split(";")[0];
+  assert.equal((await get("/api/documents", studentCookie)).status, 402);
+
+  const duplicate = await post("/api/student/register", {
+    inviteCode: "test-student-code",
+    fullName: "ريم بن علي",
+    username: "reem2",
+    password: "student-password",
+  });
+  assert.equal(duplicate.status, 409);
+
+  assert.equal((await post("/api/student/login", {
+    username: "reem1",
+    password: "wrong-password",
+  })).status, 401);
+  assert.equal((await post("/api/student/login", {
+    username: "reem1",
+    password: "student-password",
+  })).status, 200);
 });
 
-test("teacher requires both credentials and document drafts can be published", async () => {
+test("teacher requires both credentials and can grant a yearly membership", async () => {
   const denied = await post("/api/admin/documents", {
     title: "اختبار",
     term: "2",
@@ -86,7 +118,7 @@ test("teacher requires both credentials and document drafts can be published", a
     fileName: "test.pdf",
     fileData: Buffer.from("sample pdf").toString("base64"),
   }, studentCookie);
-  assert.equal(denied.status, 403);
+  assert.equal(denied.status, 402);
 
   const badText = await post("/api/admin/login", { secretText: "wrong", numericCode: "1234567" });
   assert.equal(badText.status, 401);
@@ -99,6 +131,26 @@ test("teacher requires both credentials and document drafts can be published", a
   assert.equal(login.status, 200);
   adminCookie = login.headers.get("set-cookie").split(";")[0];
 
+  assert.deepEqual(await (await get("/api/documents", adminCookie)).json(), []);
+  assert.deepEqual(await (await get("/api/lessons", adminCookie)).json(), []);
+  assert.deepEqual(await (await get("/api/videos", adminCookie)).json(), []);
+  assert.equal((await (await get("/api/site", adminCookie)).json()).announcement.visible, false);
+  assert.equal((await (await get("/api/student/profile", studentCookie)).json()).student.currentSubscription, null);
+  const unavailableCheckout = await post("/api/student/checkout", { plan: "standard" }, studentCookie);
+  assert.equal(unavailableCheckout.status, 503);
+  assert.equal((await unavailableCheckout.json()).code, "bank_gateway_not_configured");
+
+  const [student] = await (await get("/api/admin/students", adminCookie)).json();
+  const settings = await (await get("/api/admin/years", adminCookie)).json();
+  assert.equal((await post(`/api/admin/students/${student.id}/subscription`, {
+    plan: "maths_premium",
+    year: settings.currentYear,
+  }, adminCookie)).status, 200);
+  const relogin = await post("/api/student/login", { username: "reem1", password: "student-password" });
+  studentCookie = relogin.headers.get("set-cookie").split(";")[0];
+});
+
+test("document drafts can be published and restore from trash", async () => {
   const upload = await post("/api/admin/documents", {
     title: "اختبار تجريبي",
     term: "2",
@@ -119,6 +171,14 @@ test("teacher requires both credentials and document drafts can be published", a
   const visibleFile = await get(`/api/documents/${uploadedDocument.id}/file`, studentCookie);
   assert.equal(visibleFile.status, 200);
   assert.equal(await visibleFile.text(), "sample pdf");
+
+  assert.equal((await post(`/api/admin/documents/${uploadedDocument.id}/delete`, {}, adminCookie)).status, 200);
+  assert.deepEqual(await (await get("/api/documents", adminCookie)).json(), []);
+  const trash = await get("/api/admin/trash", adminCookie);
+  const [trashed] = await trash.json();
+  assert.equal(trashed.item.title, "اختبار تجريبي");
+  assert.equal((await post(`/api/admin/trash/${trashed.id}/restore`, {}, adminCookie)).status, 200);
+  assert.equal((await (await get("/api/documents", adminCookie)).json()).length, 1);
 });
 
 test("lesson slides stay draft, preserve custom next labels, and serve protected images", async () => {
@@ -153,6 +213,58 @@ test("lesson slides stay draft, preserve custom next labels, and serve protected
   assert.equal((await edit.json()).published, true);
 });
 
+test("video access follows the active subscription and lesson completion awards XP once", async () => {
+  const [student] = await (await get("/api/admin/students", adminCookie)).json();
+  const { currentYear } = await (await get("/api/admin/years", adminCookie)).json();
+  const videoData = Buffer.from("sample video");
+  const upload = await post("/api/admin/videos", {
+    title: "فيديو الجذور",
+    term: "3",
+    fileName: "roots.mp4",
+    fileData: videoData.toString("base64"),
+  }, adminCookie);
+  assert.equal(upload.status, 201);
+  const video = await upload.json();
+  assert.equal((await post(`/api/admin/videos/${video.id}/publish`, { published: true }, adminCookie)).status, 200);
+
+  assert.equal((await post(`/api/admin/students/${student.id}/subscription`, {
+    plan: "standard",
+    year: currentYear,
+  }, adminCookie)).status, 200);
+  assert.deepEqual(await (await get("/api/videos", studentCookie)).json(), []);
+  assert.equal((await get(`/api/videos/${video.id}/file`, studentCookie)).status, 403);
+
+  assert.equal((await post(`/api/admin/students/${student.id}/subscription`, {
+    plan: "maths_premium",
+    year: currentYear,
+  }, adminCookie)).status, 200);
+  const visibleVideos = await (await get("/api/videos", studentCookie)).json();
+  assert.equal(visibleVideos[0].title, "فيديو الجذور");
+  assert.equal(await (await get(`/api/videos/${video.id}/file`, studentCookie)).text(), "sample video");
+
+  const firstCompletion = await post(`/api/student/lessons/${createdLesson.id}/complete`, {}, studentCookie);
+  assert.equal(firstCompletion.status, 200);
+  assert.deepEqual(await firstCompletion.json(), { xp: 10, certificate: null, awarded: true });
+  const duplicateCompletion = await post(`/api/student/lessons/${createdLesson.id}/complete`, {}, studentCookie);
+  assert.equal(duplicateCompletion.status, 200);
+  assert.deepEqual(await duplicateCompletion.json(), { xp: 10, certificate: null, awarded: false });
+
+  for (let index = 0; index < 9; index += 1) {
+    const lessonResponse = await post("/api/admin/lessons", {
+      title: `تمرين ${index + 1}`,
+      term: "3",
+      steps: [{ text: `حلّ التمرين ${index + 1}` }],
+    }, adminCookie);
+    assert.equal(lessonResponse.status, 201);
+    const lesson = await lessonResponse.json();
+    assert.equal((await post(`/api/admin/lessons/${lesson.id}/publish`, { published: true }, adminCookie)).status, 200);
+    assert.equal((await post(`/api/student/lessons/${lesson.id}/complete`, {}, studentCookie)).status, 200);
+  }
+  const profile = await (await get("/api/student/profile", studentCookie)).json();
+  assert.equal(profile.student.xp, 100);
+  assert.equal(profile.student.certificates[0].milestone, 100);
+});
+
 test("Google Drive links, announcement settings, ban/unban, and teacher statistics work", async () => {
   const link = await post("/api/admin/documents", {
     title: "ملف Drive",
@@ -171,6 +283,7 @@ test("Google Drive links, announcement settings, ban/unban, and teacher statisti
   }, adminCookie);
   assert.equal(editedLink.status, 200);
   assert.equal((await editedLink.json()).title, "ملف Drive معدل");
+  assert.equal((await post(`/api/admin/documents/${driveDocument.id}/delete`, {}, adminCookie)).status, 200);
 
   const announcement = await post("/api/admin/announcement", {
     text: "فرض المراقبة يوم الاثنين",
@@ -184,21 +297,21 @@ test("Google Drive links, announcement settings, ban/unban, and teacher statisti
   assert.equal(student.name, "ريم بن علي");
   assert.equal((await post(`/api/admin/students/${student.id}/ban`, {}, adminCookie)).status, 200);
   assert.equal((await get("/api/documents", studentCookie)).status, 403);
-  assert.equal((await post("/api/login", { code: "test-student-code", fullName: "ريم بن علي" })).status, 403);
+  assert.equal((await post("/api/login", { username: "reem1", password: "student-password" })).status, 403);
   const teacherAfterBan = await post("/api/admin/login", {
     secretText: "test-admin-phrase",
     numericCode: "1234567",
   }, studentCookie);
   assert.equal(teacherAfterBan.status, 200);
   assert.equal((await post(`/api/admin/students/${student.id}/unban`, {}, adminCookie)).status, 200);
-  const loginAgain = await post("/api/login", { code: "test-student-code", fullName: "ريم بن علي" });
+  const loginAgain = await post("/api/student/login", { username: "reem1", password: "student-password" });
   assert.equal(loginAgain.status, 200);
   studentCookie = loginAgain.headers.get("set-cookie").split(";")[0];
 
   const stats = await get("/api/admin/stats", adminCookie);
   assert.deepEqual(await stats.json(), {
-    publishedLessons: 1,
-    drafts: 1,
+    publishedLessons: 10,
+    drafts: 0,
     students: 1,
     bannedStudents: 0,
   });
@@ -208,9 +321,11 @@ test("administrator can export and restore a complete JSON backup", async () => 
   const response = await get("/api/admin/backup", adminCookie);
   assert.equal(response.status, 200);
   const backup = await response.json();
-  assert.equal(backup.version, 1);
-  assert.equal(backup.documents.length, 2);
-  assert.equal(backup.lessons.length, 1);
+  assert.equal(backup.version, 2);
+  assert.equal(backup.documents.length, 1);
+  assert.equal(backup.lessons.length, 10);
+  assert.equal(backup.videos.length, 1);
+  assert.equal(backup.trash.length, 1);
   assert.ok(Object.keys(backup.files).length >= 2);
 
   await post(`/api/admin/documents/${uploadedDocument.id}/delete`, {}, adminCookie);
@@ -218,6 +333,7 @@ test("administrator can export and restore a complete JSON backup", async () => 
   const restore = await post("/api/admin/backup", backup, adminCookie);
   const restoreResult = await restore.json();
   assert.equal(restore.status, 200, restoreResult.error);
-  assert.equal((await (await get("/api/documents", adminCookie)).json()).length, 2);
-  assert.equal((await (await get("/api/lessons", studentCookie)).json()).length, 1);
+  assert.equal((await (await get("/api/documents", adminCookie)).json()).length, 1);
+  assert.equal((await (await get("/api/lessons", studentCookie)).json()).length, 10);
+  assert.equal((await (await get("/api/videos", studentCookie)).json()).length, 1);
 });
