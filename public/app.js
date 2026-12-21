@@ -1267,6 +1267,48 @@ try {
   setTheme("light");
 }
 
+let liveTimer = null;
+let liveSource = null;
+async function refreshLive() {
+  if (!state.role) return;
+  try {
+    if (state.role === "admin") {
+      await Promise.all([loadContent(), refreshStats(), loadTeacherSettings(), loadSiteSettings()]);
+      return;
+    }
+    const profile = await request("/api/student/profile");
+    state.profile = profile.student;
+    state.certificateSettings = profile.certificateSettings;
+    state.currentYear = profile.currentYear;
+    renderStudentDashboard(profile);
+    const hasAccess = Boolean(profile.student.currentSubscription);
+    show(document.querySelector("#subscription-wall"), !hasAccess);
+    show(document.querySelector("#student-hero"), hasAccess);
+    show(document.querySelector("#learning-content"), hasAccess);
+    await loadSiteSettings();
+    if (hasAccess) await loadContent();
+  } catch {
+    // La prochaine notification réessaiera.
+  }
+}
+
+function connectLive() {
+  if (liveSource || !state.role || !window.EventSource) return;
+  liveSource = new EventSource("/api/events");
+  liveSource.addEventListener("change", () => {
+    window.clearTimeout(liveTimer);
+    liveTimer = window.setTimeout(refreshLive, 250);
+  });
+  liveSource.addEventListener("open", () => refreshLive());
+  liveSource.onerror = () => {
+    if (!state.role) { liveSource.close(); liveSource = null; }
+  };
+}
+
+window.setInterval(() => {
+  if (state.role && !liveSource) connectLive();
+}, 2000);
+
 window.setInterval(() => {
   if (!state.role) return;
   loadSiteSettings().catch(() => {});
