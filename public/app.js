@@ -234,6 +234,10 @@ function renderStudentDashboard(profile) {
   document.querySelector("#student-display-name").textContent = student.name;
   document.querySelector("#student-xp").textContent = student.xp || 0;
   document.querySelector("#subscription-year").textContent = profile.currentYear;
+  const levelSelect = document.querySelector("#student-level-select");
+  levelSelect.innerHTML = (student.availableLevels || [student.level]).map((level) => `<option ${level === student.level ? "selected" : ""}>${escapeHtml(level)}</option>`).join("");
+  document.querySelector("#student-level-title").textContent = student.level;
+  document.querySelector("#student-level-badge").textContent = student.level;
   const membership = document.querySelector("#student-membership");
   if (student.currentSubscription) {
     const plan = profile.plans[student.currentSubscription.plan];
@@ -289,6 +293,10 @@ async function loadTeacherSettings() {
   form.elements.signatory.value = settings.certificate?.signatory || "الأستاذ أمين البجاوي";
   form.elements.color.value = settings.certificate?.color || "#168a78";
   document.querySelector("#academic-year-form [name=year]").value = settings.currentYear || "";
+  document.querySelector("#levels-list").textContent = settings.levels.join("، ");
+  const missing = settings.allLevels.filter((level) => !settings.levels.includes(level));
+  document.querySelector("#level-select").innerHTML = missing.map((level) => `<option>${level}</option>`).join("");
+  document.querySelector("#level-form button").disabled = !missing.length;
 }
 
 async function refreshStats() {
@@ -1223,3 +1231,42 @@ window.setInterval(() => {
   if (!state.role) return;
   loadSiteSettings().catch(() => {});
 }, 30000);
+
+document.querySelector("#level-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const message = document.querySelector("#level-message");
+  try {
+    const level = new FormData(event.currentTarget).get("level");
+    await request("/api/admin/levels", { method: "POST", body: JSON.stringify({ level }) });
+    message.textContent = `أُضيفت ${level}.`;
+    await loadTeacherSettings();
+  } catch (error) {
+    message.textContent = error.message;
+  }
+});
+
+document.querySelector("#advance-year-button").addEventListener("click", async () => {
+  if (!confirm("سيُنقل كل التلاميذ إلى المستوى الموالي وتتغير السنة الدراسية. متأكد؟")) return;
+  const message = document.querySelector("#advance-message");
+  try {
+    const result = await request("/api/admin/advance-year", { method: "POST", body: "{}" });
+    message.textContent = `السنة الدراسية الآن ${result.currentYear}؛ انتقل ${result.promoted} من ${result.total} تلميذ إلى المستوى الموالي.`;
+    await loadTeacherSettings();
+  } catch (error) {
+    message.textContent = error.message;
+  }
+});
+
+document.querySelector("#student-level-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const message = document.querySelector("#student-level-message");
+  try {
+    const level = new FormData(event.currentTarget).get("level");
+    await request("/api/student/level", { method: "POST", body: JSON.stringify({ level }) });
+    document.querySelector("#student-level-title").textContent = level;
+    document.querySelector("#student-level-badge").textContent = level;
+    message.textContent = "تم تغيير السنة.";
+  } catch (error) {
+    message.textContent = error.message;
+  }
+});

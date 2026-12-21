@@ -105,6 +105,7 @@
 
         <section id="student-dashboard" class="student-dashboard hidden">
           <div class="student-welcome"><div><p class="eyebrow">فضاء التلميذ</p><h2>مرحباً، <span id="student-display-name"></span></h2></div><div class="xp-pill"><span>XP</span><strong id="student-xp">0</strong></div></div>
+          <form id="student-level-form" class="student-panel"><label>مستواي الدراسي <select name="level" id="student-level-select"></select></label> <button class="outline-button" type="submit">تغيير السنة</button> <span id="student-level-message" class="form-message" role="status"></span></form>
           <div id="student-membership" class="membership-card"></div>
           <nav class="student-quick-links" aria-label="أقسام التلميذ">
             <button data-student-section="classam" type="button">الكلاسام</button>
@@ -131,8 +132,8 @@
 
         <section id="learning-content" class="content-section">
           <div class="section-heading">
-            <div><p class="eyebrow">المستوى الدراسي</p><h2>السنة السابعة أساسي</h2></div>
-            <span class="level-badge">السنة 7</span>
+            <div><p class="eyebrow">المستوى الدراسي</p><h2 id="student-level-title">السنة السابعة</h2></div>
+            <span class="level-badge" id="student-level-badge">السنة السابعة</span>
           </div>
           <div class="term-grid">
             <button class="term-card" data-term="2" type="button"><span class="term-number">02</span><span class="term-title">الثلاثي الثاني</span><span class="card-arrow">←</span></button>
@@ -231,6 +232,20 @@
               <p>إضافة سنة جديدة تجعلها السنة الحالية؛ يلزم تجديد اشتراك التلاميذ لها.</p>
             </div>
             <form id="academic-year-form"><label>السنة الجديدة<input name="year" type="text" placeholder="2027-2028" pattern="\d{4}-\d{4}" required></label><button class="outline-button" type="submit">إضافة وتفعيل السنة</button><p id="year-message" class="form-message" role="status"></p></form>
+          </section>
+          <section class="teacher-settings">
+            <div>
+              <h3>المستويات الدراسية</h3>
+              <p>المستويات المتاحة للتلاميذ: <strong id="levels-list"></strong></p>
+            </div>
+            <form id="level-form"><label>إضافة سنة جديدة<select name="level" id="level-select"></select></label><button class="outline-button" type="submit">إضافة السنة</button><p id="level-message" class="form-message" role="status"></p></form>
+          </section>
+          <section class="teacher-settings">
+            <div>
+              <h3>الانتقال إلى السنة الدراسية الموالية</h3>
+              <p>ينتقل كل التلاميذ إلى المستوى الموالي (السابعة ← الثامنة ← ... ← البكالوريا) وتصبح السنة الدراسية التالية هي الحالية، ويلزم تجديد الاشتراكات.</p>
+            </div>
+            <div><button id="advance-year-button" class="outline-button" type="button">تغيير السنة الدراسية</button><p id="advance-message" class="form-message" role="status"></p></div>
           </section>
           <section id="trash-panel" class="teacher-settings hidden">
             <div><h3>القمامة</h3><p>يمكن استرجاع العناصر أو حذفها نهائياً.</p></div>

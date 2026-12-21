@@ -125,6 +125,8 @@ function normalizedName(value) {
   return value.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
 }
 
+const LEVELS = ["السنة السابعة", "السنة الثامنة", "السنة التاسعة", "الأولى ثانوي", "الثانية ثانوي", "الثالثة ثانوي", "البكالوريا"];
+
 function defaultAcademicYear(date = new Date()) {
   const start = date.getMonth() >= 8 ? date.getFullYear() : date.getFullYear() - 1;
   return `${start}-${start + 1}`;
@@ -251,6 +253,7 @@ function createServer({
       announcement: { text: "", visible: false },
       academicYears: [currentYear],
       currentYear,
+      levels: [LEVELS[0]],
       certificate: { title: "شهادة تقدير", signatory: "الأستاذ أمين البجاوي", color: "#168a78" },
     };
     const stored = await loadJson(filePaths.settings, defaults);
@@ -262,6 +265,9 @@ function createServer({
         ? stored.academicYears
         : defaults.academicYears,
       currentYear: stored.currentYear || defaults.currentYear,
+      levels: Array.isArray(stored.levels) && stored.levels.length
+        ? LEVELS.filter((level) => stored.levels.includes(level))
+        : defaults.levels,
       certificate: { ...defaults.certificate, ...stored.certificate },
     };
   }
@@ -293,6 +299,8 @@ function createServer({
       }
       : null;
     safeStudent.xp = Number(student.xp) || 0;
+    safeStudent.level = LEVELS.includes(student.level) ? student.level : LEVELS[0];
+    safeStudent.availableLevels = settings.levels;
     safeStudent.certificate = student.certificate || null;
     if (
       currentSubscription?.plan === "maths_elite_vip" &&
@@ -565,6 +573,7 @@ function createServer({
         xp: 0,
         completedLessonIds: [],
         subscriptions: [],
+        level: LEVELS[0],
         certificates: [],
         banned: false,
         createdAt: new Date().toISOString(),
@@ -738,10 +747,59 @@ function createServer({
       return sendJson(response, 200, { academicYears: settings.academicYears, currentYear: year });
     }
 
+    if (request.method === "POST" && url.pathname === "/api/admin/levels") {
+      if (!adminOnly(response, session)) return;
+      const body = await readJson(request);
+      if (!LEVELS.includes(body.level)) return sendJson(response, 400, { error: "المستوى غير معروف." });
+      const settings = await loadSettings();
+      if (!settings.levels.includes(body.level)) settings.levels.push(body.level);
+      settings.levels = LEVELS.filter((level) => settings.levels.includes(level));
+      await saveJson(filePaths.settings, settings);
+      return sendJson(response, 200, { levels: settings.levels });
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/student/level") {
+      if (session?.role !== "student") return sendJson(response, session ? 403 : 401, { error: "يلزم تسجيل الدخول بحساب تلميذ." });
+      const body = await readJson(request);
+      const settings = await loadSettings();
+      if (!settings.levels.includes(body.level)) return sendJson(response, 400, { error: "هذا المستوى غير متاح بعد." });
+      const students = await loadStudents();
+      const student = students.find((item) => item.id === session.studentId);
+      if (!student) return sendJson(response, 404, { error: "الحساب غير موجود." });
+      student.level = body.level;
+      await saveJson(filePaths.students, students);
+      return sendJson(response, 200, { level: student.level });
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/admin/advance-year") {
+      if (!adminOnly(response, session)) return;
+      const settings = await loadSettings();
+      const start = Number(settings.currentYear.slice(0, 4)) + 1;
+      const year = `${start}-${start + 1}`;
+      const students = await loadStudents();
+      let promoted = 0;
+      for (const student of students) {
+        const index = Math.max(0, LEVELS.indexOf(student.level));
+        if (index < LEVELS.length - 1) {
+          student.level = LEVELS[index + 1];
+          promoted += 1;
+        } else {
+          student.level = LEVELS[index];
+        }
+        if (!settings.levels.includes(student.level)) settings.levels.push(student.level);
+      }
+      settings.levels = LEVELS.filter((level) => settings.levels.includes(level));
+      settings.academicYears.push(year);
+      settings.currentYear = year;
+      await saveJson(filePaths.students, students);
+      await saveJson(filePaths.settings, settings);
+      return sendJson(response, 200, { currentYear: year, promoted, total: students.length, levels: settings.levels });
+    }
+
     if (request.method === "GET" && url.pathname === "/api/admin/settings") {
       if (!adminOnly(response, session)) return;
       const settings = await loadSettings();
-      return sendJson(response, 200, settings);
+      return sendJson(response, 200, { ...settings, allLevels: LEVELS });
     }
 
     if (request.method === "POST" && url.pathname === "/api/admin/certificate-settings") {
